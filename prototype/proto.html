@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智能学习伴侣 - 高保真教育原型</title>
+  <link rel="stylesheet" href="./proto.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-kicker">Learning Companion Prototype</div>
+        <h1>智能学习伴侣</h1>
+        <p>高保真教育产品原型。保留现有项目的信息架构，但把视觉、教学氛围和交互密度提升到接近正式重构稿。</p>
+      </div>
+
+      <div class="sidebar-title">页面导航</div>
+      <div class="nav-list">
+        <button class="nav-btn active" data-page-target="page-home">主页</button>
+        <button class="nav-btn" data-page-target="page-chat">智能问答</button>
+        <button class="nav-btn" data-page-target="page-docs">文档管理</button>
+        <button class="nav-btn" data-page-target="page-quiz">测验练习</button>
+        <button class="nav-btn" data-page-target="page-graph">知识图谱</button>
+        <button class="nav-btn" data-page-target="page-settings">设置</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">全局状态</div>
+        <div class="state-list">
+          <label><input id="state-logged" type="checkbox" checked /> 已登录</label>
+          <label><input id="state-has-docs" type="checkbox" checked /> 有已处理文档</label>
+          <label><input id="state-has-graph" type="checkbox" checked /> 已构建图谱</label>
+          <label><input id="state-has-quiz" type="checkbox" /> 正在进行测验</label>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">设计方向</div>
+        <p class="muted" style="margin:0; line-height:1.8;">视觉上采用“温暖纸面感 + 教学工作台”的方向，弱化工具感，强调陪伴式学习、阶段反馈和知识沉淀。</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="page active" id="page-home">
+        <div class="topbar">
+          <div>
+            <h2>主页 / 登录注册 / 仪表盘</h2>
+            <p>入口页承担身份切换和整体导航。重构后仍保留同页登录 / 注册，但强化产品定位与学习价值呈现。</p>
+          </div>
+          <button class="ghost-btn" id="toggle-login-view">切换登录态展示</button>
+        </div>
+
+        <div id="home-guest" class="stack">
+          <section class="hero-card two-col">
+            <div>
+              <span class="kicker">System Entry</span>
+              <h3 class="hero-title">把资料、提问、练习和复盘，收拢成一条学习路径。</h3>
+              <p class="muted">不是单次聊天工具，而是一套围绕课程资料建立知识库、对话、测验与图谱的学习工作台。这里保留“登录 / 注册同页双入口”，但更像一个真正的教育产品首页。</p>
+              <div class="quick-actions">
+                <button class="soft-btn">查看学习流程</button>
+                <button class="ghost-btn">了解知识图谱</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="tab-row">
+                <button class="tab-btn active" data-tab-target="auth-login">登录</button>
+                <button class="tab-btn" data-tab-target="auth-register">注册</button>
+              </div>
+
+              <div class="tab-panel active" id="auth-login">
+                <div class="stack">
+                  <input type="text" placeholder="用户名" />
+                  <input type="password" placeholder="密码" />
+                  <button class="primary-btn">登录学习空间</button>
+                  <div class="note-box">状态反馈区：用户名为空、密码错误、登录成功。登录成功后进入学习仪表盘。</div>
+                </div>
+              </div>
+
+              <div class="tab-panel" id="auth-register">
+                <div class="stack">
+                  <input type="text" placeholder="用户名" />
+                  <input type="password" placeholder="密码" />
+                  <input type="password" placeholder="确认密码" />
+                  <input type="text" placeholder="显示名称（可选）" />
+                  <button class="primary-btn">创建账号</button>
+                  <div class="note-box">状态反馈区：密码不一致、用户名已存在、注册成功。字段语义严格对齐当前系统。</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="three-col">
+            <article class="panel compact">
+              <h4>1. 上传学习资料</h4>
+              <p>支持 PDF、Word、Markdown。文档会被解析、切片并向量化，成为后续问答与测验的知识基础。</p>
+            </article>
+            <article class="panel compact">
+              <h4>2. 用对话理解概念</h4>
+              <p>普通问答适合快速查缺补漏，苏格拉底模式适合推导、澄清和训练表达。</p>
+            </article>
+            <article class="panel compact">
+              <h4>3. 用测验与图谱巩固</h4>
+              <p>专项训练薄弱点，并通过知识图谱把概念、公式、方法和应用连接起来。</p>
+            </article>
+          </section>
+        </div>
+
+        <div id="home-dashboard" class="stack">
+          <section class="hero-card">
+            <span class="kicker">Dashboard</span>
+            <h3 class="hero-title small">晚上好，张同学</h3>
+            <p class="muted">你已经建立了稳定的学习节奏。今天建议先处理“贝叶斯公式”薄弱点，再进入 15 分钟专项训练，最后用一次问答做概念收束。</p>
+            <div class="quick-actions">
+              <button class="primary-btn" data-page-jump="page-chat">去问答</button>
+              <button class="soft-btn" data-page-jump="page-quiz">开始测验</button>
+              <button class="ghost-btn" data-page-jump="page-docs">管理文档</button>
+            </div>
+          </section>
+
+          <section class="metrics">
+            <article class="metric">
+              <div class="metric-label">知识库文档数</div>
+              <div class="metric-value">12</div>
+              <div class="metric-foot">本周新增 2 份，已全部处理完成</div>
+            </article>
+            <article class="metric">
+              <div class="metric-label">已掌握知识点</div>
+              <div class="metric-value">38</div>
+              <div class="metric-foot">共 61 个知识点，掌握率超过 60%</div>
+            </article>
+            <article class="metric">
+              <div class="metric-label">累计答题数</div>
+              <div class="metric-value">146</div>
+              <div class="metric-foot">正确 118 题，连续练习 6 天</div>
+            </article>
+            <article class="metric">
+              <div class="metric-label">待复习错题数</div>
+              <div class="metric-value">9</div>
+              <div class="metric-foot">建议先做 5 题专项突破</div>
+            </article>
+          </section>
+
+          <section class="two-col">
+            <article class="panel">
+              <h3>最近足迹</h3>
+              <div class="timeline">
+                <div class="timeline-item"><strong>📄 上传《概率统计期中复习》并完成处理</strong><span>18 分钟前</span></div>
+                <div class="timeline-item"><strong>💬 完成 1 次普通问答：条件概率与后验概率</strong><span>2 小时前</span></div>
+                <div class="timeline-item"><strong>❌ 在“贝叶斯公式应用题”中答错</strong><span>昨天</span></div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <h3>智能建议</h3>
+              <div class="note-box danger-tone">检测到你在 <strong>贝叶斯公式</strong> 模块错误率偏高，建议优先进入专项训练。完成后再回到问答页，用一句自己的话解释“先验概率”和“后验概率”的区别。</div>
+              <div class="quick-actions">
+                <button class="primary-btn" data-page-jump="page-quiz">专项突破：贝叶斯公式</button>
+                <button class="ghost-btn" data-page-jump="page-chat">先去问答梳理概念</button>
+              </div>
+            </article>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="page-chat">
+        <div class="topbar">
+          <div>
+            <h2>智能问答</h2>
+            <p>这里是学习过程里的“老师桌”。普通问答负责解释与引用，苏格拉底模式负责引导、追问和过程性理解。</p>
+          </div>
+          <div class="segment">
+            <button class="active" data-chat-mode="normal">普通问答</button>
+            <button data-chat-mode="socratic">苏格拉底对话</button>
+          </div>
+        </div>
+
+        <div class="chat-layout">
+          <aside class="sidebar-card stack">
+            <button class="ghost-btn" data-page-jump="page-home">返回主页</button>
+
+            <div>
+              <h4>回答偏好</h4>
+              <div class="chip-row">
+                <button class="chip active">教学讲解</button>
+                <button class="chip">简洁直接</button>
+                <button class="chip">更严谨</button>
+              </div>
+            </div>
+
+            <div>
+              <h4>文档范围</h4>
+              <div class="chip-row">
+                <button class="chip active">全部文档</button>
+                <button class="chip">概率统计</button>
+                <button class="chip">离散数学</button>
+              </div>
+            </div>
+
+            <button class="soft-btn">新建对话</button>
+
+            <div id="socratic-summary-box" class="note-box hidden">学习总结：你已经能说出先验概率的意义，但还没真正把“证据如何修正判断”表达清楚。建议再举一个医学检测的例子。</div>
+
+            <div>
+              <h4>历史对话</h4>
+              <div class="history-list">
+                <button class="history-btn active">💬 贝叶斯公式怎么理解</button>
+                <button class="history-btn">🎓 条件概率的意义</button>
+                <button class="history-btn">💬 泊松分布例题</button>
+              </div>
+            </div>
+          </aside>
+
+          <section class="chat-board">
+            <article class="panel">
+              <h3 id="chat-page-title">普通问答</h3>
+              <p id="chat-page-desc" class="muted">直接回答问题，并在需要时展示引用来源。</p>
+              <div id="chat-progress-box" class="note-box hidden">理解进度：阶段 2 / 4。你已经识别了问题中的“证据”，接下来要分清“原始判断”和“更新判断”。</div>
+            </article>
+
+            <div id="chat-empty" class="note-box hidden">
+              你还没有上传任何文档。当前系统要求先在文档管理中上传并处理完成资料，问答才会基于你的真实学习材料进行检索与回答。
+              <div class="quick-actions">
+                <button class="primary-btn" data-page-jump="page-docs">前往上传文档</button>
+              </div>
+            </div>
+
+            <div id="chat-main-content" class="chat-messages">
+              <article class="chat-message user">
+                <div class="meta">用户</div>
+                贝叶斯公式为什么总让我觉得绕？
+              </article>
+
+              <article class="chat-message">
+                <div class="meta" id="assistant-label">助手</div>
+                <div id="assistant-content">可以把它理解成“看见新证据后，如何重新修正原先判断”的公式。先验概率是你原本的判断，似然描述证据在不同假设下出现的可能性，后验概率是结合新证据后的新判断。</div>
+                <div id="chat-sources" class="note-box">参考来源：《概率统计期中复习》p.12，《条件概率讲义》片段 3。这里保留与当前项目一致的“引用来源折叠逻辑”概念。</div>
+              </article>
+            </div>
+
+            <article class="panel chat-input">
+              <textarea id="chat-input-text" placeholder="输入问题，原型会追加一条示例回复。"></textarea>
+              <button class="primary-btn" id="chat-send">发送</button>
+            </article>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="page-docs">
+        <div class="topbar">
+          <div>
+            <h2>文档管理</h2>
+            <p>这是整个学习系统的数据入口。高保真版本强调“上传即入库”的工作流和每一步处理反馈。</p>
+          </div>
+          <button class="primary-btn" id="simulate-process">模拟处理一份新文档</button>
+        </div>
+
+        <div class="split">
+          <aside class="sidebar-card stack">
+            <button class="ghost-btn" data-page-jump="page-home">返回主页</button>
+            <div class="panel compact">
+              <h4>文档统计</h4>
+              <p>已处理 10</p>
+              <p>处理中 2</p>
+            </div>
+            <div class="panel compact">
+              <h4>支持格式</h4>
+              <p>PDF / DOCX / MD / TXT</p>
+            </div>
+          </aside>
+
+          <div class="stack">
+            <section class="hero-card">
+              <span class="kicker">Knowledge Intake</span>
+              <h3 style="margin:14px 0 8px;">把课程材料变成可问答、可测验、可追踪的知识库。</h3>
+              <p class="muted">上传后系统会自动完成保存、解析、分块和向量化。这个流程不应该被藏起来，因为它是用户理解系统“为什么能答题和生成图谱”的关键认知。</p>
+              <div class="quick-actions">
+                <button class="soft-btn">拖拽上传</button>
+                <button class="ghost-btn">批量导入</button>
+              </div>
+            </section>
+
+            <section id="process-panel" class="panel hidden">
+              <h3>处理过程反馈</h3>
+              <div class="stack">
+                <strong id="process-step">正在保存文件...</strong>
+                <div class="progress"><span id="process-bar" style="width:12%"></span></div>
+                <div id="process-log" class="muted">保存文件、创建记录、解析、分块、向量化、完成。</div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h3>我的文档</h3>
+              <div class="doc-list">
+                <article class="doc-card">
+                  <div class="doc-head">
+                    <h4>概率统计期中复习.pdf</h4>
+                    <button class="mini-btn" data-open-modal="delete-modal">删除</button>
+                  </div>
+                  <p class="status ok">已完成 · 1.8 MB · 46 片段 · 2026-03-10</p>
+                  <p class="muted">适合用于概念解释、例题问答和测验生成。</p>
+                </article>
+                <article class="doc-card">
+                  <div class="doc-head">
+                    <h4>离散数学速记.md</h4>
+                    <button class="mini-btn">查看详情</button>
+                  </div>
+                  <p class="status info">处理中 · 264 KB · 2026-03-12</p>
+                  <p class="muted">正在智能分块与向量化，完成后可用于检索。</p>
+                </article>
+                <article class="doc-card">
+                  <div class="doc-head">
+                    <h4>高数错题整理.docx</h4>
+                    <button class="mini-btn">重试</button>
+                  </div>
+                  <p class="status danger">处理失败 · 902 KB · 2026-03-09</p>
+                  <p class="muted">失败原因建议在正式版中补充更明确的错误提示。</p>
+                </article>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-quiz">
+        <div class="topbar">
+          <div>
+            <h2>测验练习</h2>
+            <p>这个页面的重点不是“出题”，而是“学习诊断”。因此高保真版本更强调专项选择、错题回顾和结果解释。</p>
+          </div>
+          <button class="ghost-btn" id="toggle-quiz-state">切换测验状态</button>
+        </div>
+
+        <div class="split">
+          <aside class="sidebar-card stack">
+            <button class="ghost-btn" data-page-jump="page-home">返回主页</button>
+            <div class="panel compact">
+              <h4>学习统计</h4>
+              <p>累计答题数 146</p>
+              <p>正确率 81%</p>
+            </div>
+
+            <div>
+              <h4>智能专项选择器</h4>
+              <div class="chip-row">
+                <button class="chip active">贝叶斯公式 42%</button>
+                <button class="chip">全概率公式 57%</button>
+                <button class="chip">独立事件 未练习</button>
+              </div>
+            </div>
+
+            <div>
+              <h4>错题本 Top 5</h4>
+              <div class="history-list">
+                <button class="history-btn" data-open-modal="wrong-modal">单选｜贝叶斯公式应用</button>
+                <button class="history-btn">多选｜条件概率概念辨析</button>
+              </div>
+            </div>
+
+            <div>
+              <h4>答题历史</h4>
+              <div class="history-list">
+                <button class="history-btn">03-11 20:30 · 7/10 · 70%</button>
+                <button class="history-btn">03-10 18:05 · 9/10 · 90%</button>
+              </div>
+            </div>
+          </aside>
+
+          <div class="stack">
+            <div id="quiz-empty-view">
+              <section class="hero-card">
+                <span class="kicker">Practice Setup</span>
+                <h3 style="margin:14px 0 8px;">把“练一组题”变成一次有明确目标的复习动作。</h3>
+                <p class="muted">综合复习适合扫描全局，专项突破适合只打某一个薄弱点。这里保留现有双 tab 结构，不把配置态和答题态混在一起。</p>
+              </section>
+
+              <section class="panel">
+                <div class="tab-row">
+                  <button class="tab-btn active" data-tab-target="quiz-review">综合复习</button>
+                  <button class="tab-btn" data-tab-target="quiz-breakthrough">专项突破</button>
+                </div>
+
+                <div class="tab-panel active" id="quiz-review">
+                  <div class="three-col">
+                    <div class="panel compact"><h4>文档范围</h4><p>概率统计 / 离散数学</p></div>
+                    <div class="panel compact"><h4>题目数量</h4><p>5 题</p></div>
+                    <div class="panel compact"><h4>题型与难度</h4><p>混合题型 / 中等</p></div>
+                  </div>
+                  <div class="quick-actions">
+                    <button class="primary-btn" id="start-quiz">生成测验</button>
+                  </div>
+                </div>
+
+                <div class="tab-panel" id="quiz-breakthrough">
+                  <div class="note-box">当前已选知识点：贝叶斯公式、全概率公式。专项模式应直接承接左侧的薄弱点选择，而不是重复做一次配置。</div>
+                  <div class="quick-actions">
+                    <button class="primary-btn" id="start-topic-quiz">开始专项特训</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div id="quiz-active-view" class="hidden">
+              <section class="panel">
+                <h3>综合复习测验</h3>
+                <div class="progress"><span style="width:40%"></span></div>
+                <p class="muted">已回答 2 / 5。当前建议先判断题目是“条件概率”还是“后验概率应用”，再选公式。</p>
+                <div class="quick-actions">
+                  <button class="primary-btn" id="submit-quiz">提交答案</button>
+                </div>
+              </section>
+
+              <article class="question-card">
+                <div class="status warn">单选题</div>
+                <h4>检测为阳性时真正患病的概率需要用哪类公式推断？</h4>
+                <div class="options">
+                  <label class="option"><input type="radio" name="q1" /> A. 全概率公式</label>
+                  <label class="option"><input type="radio" name="q1" /> B. 贝叶斯公式</label>
+                  <label class="option"><input type="radio" name="q1" /> C. 乘法公式</label>
+                </div>
+              </article>
+
+              <section id="quiz-result" class="note-box hidden">测验完成总结：得分 4 / 5。你已经能识别贝叶斯公式的应用场景，但仍容易把“条件概率已知”与“需要更新判断”混淆。</section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-graph">
+        <div class="topbar">
+          <div>
+            <h2>知识图谱</h2>
+            <p>知识图谱页不是普通数据页，而是“概念网络”。高保真版本突出画布探索感和右侧实体面板的教学解释。</p>
+          </div>
+          <button class="primary-btn" id="build-graph-btn">切换图谱构建状态</button>
+        </div>
+
+        <div class="split">
+          <aside class="sidebar-card stack">
+            <button class="ghost-btn" data-page-jump="page-home">返回主页</button>
+            <div>
+              <h4>选择文档</h4>
+              <select>
+                <option>全部文档</option>
+                <option>概率统计期中复习.pdf</option>
+              </select>
+            </div>
+            <div>
+              <h4>构图策略</h4>
+              <div class="chip-row">
+                <button class="chip active">逐文档构建再合并</button>
+                <button class="chip">全局 chunks 一次构建</button>
+              </div>
+            </div>
+            <label><input type="checkbox" checked /> 启用实体对齐</label>
+            <button class="primary-btn">构建知识图谱</button>
+            <div>
+              <h4>搜索实体</h4>
+              <div class="chip-row">
+                <button class="chip" data-entity-target="bayes">贝叶斯公式</button>
+                <button class="chip" data-entity-target="posterior">后验概率</button>
+              </div>
+            </div>
+          </aside>
+
+          <div class="stack">
+            <section id="graph-empty-view" class="hero-card">
+              <span class="kicker">Graph Overview</span>
+              <h3 style="margin:14px 0 8px;">先在左侧选择文档并点击构建。</h3>
+              <p class="muted">图谱会把文档中的概念、公式、方法和应用场景连接起来。这个页面需要明显区分“还没构建”和“已经可以探索”的两种状态。</p>
+            </section>
+
+            <section id="graph-built-view" class="two-col hidden">
+              <div class="graph-canvas">
+                <div class="line l1"></div>
+                <div class="line l2"></div>
+                <div class="node active" data-entity="bayes">贝叶斯公式</div>
+                <div class="node posterior" data-entity="posterior">后验概率</div>
+                <div class="node prior" data-entity="prior">先验概率</div>
+              </div>
+              <aside class="panel" id="entity-detail">
+                <h4>贝叶斯公式</h4>
+                <p class="muted">类型：公式</p>
+                <p>用于根据新证据修正原先判断，是连接先验概率、似然和后验概率的核心公式。</p>
+              </aside>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="topbar">
+          <div>
+            <h2>设置</h2>
+            <p>设置页仍然是“分 tab 的配置中心”。高保真版本强化说明文案和分组层级，但不拆页、不改 tab 语义。</p>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="tab-row">
+            <button class="tab-btn active" data-tab-target="settings-api">API配置</button>
+            <button class="tab-btn" data-tab-target="settings-user">用户设置</button>
+            <button class="tab-btn" data-tab-target="settings-rag">RAG参数</button>
+            <button class="tab-btn" data-tab-target="settings-data">数据管理</button>
+            <button class="tab-btn" data-tab-target="settings-models">模型选择</button>
+          </div>
+
+          <div class="tab-panel active" id="settings-api">
+            <div class="two-col">
+              <div class="panel compact">
+                <h4>Google Gemini API</h4>
+                <input type="password" value="********************" />
+                <p>状态：已配置。用于智能问答和文本嵌入。</p>
+              </div>
+              <div class="panel compact">
+                <h4>Antigravity 反代</h4>
+                <input type="text" value="https://your-domain/api/v1" />
+                <p>用于 OpenAI 兼容方式接入模型。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="settings-user">
+            <div class="two-col">
+              <div class="panel compact">
+                <h4>用户信息</h4>
+                <p>用户名：zhangsan</p>
+                <p>显示名称：张同学</p>
+              </div>
+              <div class="panel compact">
+                <h4>修改密码</h4>
+                <input type="password" placeholder="当前密码" />
+                <input type="password" placeholder="新密码" />
+                <input type="password" placeholder="确认新密码" />
+                <button class="primary-btn">修改密码</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="settings-rag">
+            <div class="three-col">
+              <div class="panel compact"><h4>分块设置</h4><p>子 Chunk 大小</p><p>Chunk 重叠</p></div>
+              <div class="panel compact"><h4>检索设置</h4><p>Top-K</p><p>重排序数量</p></div>
+              <div class="panel compact"><h4>模型设置</h4><p>LLM 模型</p><p>Embedding 模型</p></div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="settings-data">
+            <div class="two-col">
+              <div class="panel compact">
+                <h4>数据统计</h4>
+                <p>文档数量 12</p>
+                <p>知识片段 382</p>
+              </div>
+              <div class="note-box danger-tone">危险操作：清空所有文档前需要二次确认。这里应明确提示会删除数据库记录、向量存储和本地文件。</div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="settings-models">
+            <div class="stack">
+              <div class="panel compact"><h4>智能问答（RAG）</h4><p>厂商、模型名称、temperature</p></div>
+              <div class="panel compact"><h4>苏格拉底对话</h4><p>保持独立模块偏好，避免与普通问答混用配置。</p></div>
+              <div class="panel compact"><h4>测验练习 / 知识图谱构建</h4><p>按模块保存模型偏好，符合当前系统数据结构。</p></div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="wrong-modal">
+    <div class="modal-card">
+      <h3>错题重做</h3>
+      <p class="muted">保留从错题本进入弹窗的交互重点，而不是跳转新页面。</p>
+      <div class="quick-actions">
+        <button class="primary-btn">提交重做</button>
+        <button class="ghost-btn" data-close-modal="wrong-modal">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="delete-modal">
+    <div class="modal-card">
+      <h3>删除文档确认</h3>
+      <p class="muted">删除将联动删除向量存储、数据库记录和本地文件。这个风险在正式版里不应该被弱化。</p>
+      <div class="quick-actions">
+        <button class="ghost-btn" data-close-modal="delete-modal">取消</button>
+        <button class="primary-btn danger-btn" data-close-modal="delete-modal">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./proto.js"></script>
+</body>
+</html>

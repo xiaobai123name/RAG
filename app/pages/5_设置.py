@@ -130,6 +130,12 @@ ANTIGRAVITY_API_KEY=your_key
 ANTIGRAVITY_API_BASE=https://your-antigravity-domain/api/v1
 LLAMA_CLOUD_API_KEY=your_key
 SILICONFLOW_API_KEY=your_key
+SILICONFLOW_API_BASE=https://api.siliconflow.cn/v1
+SILICONFLOW_DEFAULT_MODEL=Qwen2.5-7B-Instruct
+RERANK_MODEL=Pro/BAAI/bge-reranker-v2-m3
+RERANK_API_BASE=https://api.siliconflow.cn/v1
+RERANK_TIMEOUT_SEC=30
+RERANK_RETURN_DOCUMENTS=true
 ```
 """
     )
@@ -285,7 +291,7 @@ def model_preferences_section():
         if provider in {"google", "antigravity"}:
             model_default = (current.get("model") or settings.LLM_MODEL or "").strip()
         else:
-            model_default = (current.get("model") or "Qwen2.5-7B-Instruct").strip()
+            model_default = (current.get("model") or settings.SILICONFLOW_DEFAULT_MODEL).strip()
         model = st.text_input(
             "模型名称",
             value=model_default,
@@ -311,7 +317,7 @@ def model_preferences_section():
         # provider-specific
         api_base = None
         if provider == "siliconflow":
-            api_base_default = (current.get("api_base") or "https://api.siliconflow.cn/v1").strip()
+            api_base_default = (current.get("api_base") or settings.SILICONFLOW_API_BASE).strip()
             api_base = st.text_input(
                 "API Base（可选）",
                 value=api_base_default,
@@ -349,7 +355,7 @@ def model_preferences_section():
             else:
                 st.info("检测到 **Qwen** 模型：保存时将自动切换为 **硅基流动**（避免 Google/Gemini 侧 404）。")
                 save_provider = "siliconflow"
-                save_api_base = api_base or "https://api.siliconflow.cn/v1"
+                save_api_base = api_base or settings.SILICONFLOW_API_BASE
 
         col_a, col_b = st.columns([1, 3])
         with col_a:

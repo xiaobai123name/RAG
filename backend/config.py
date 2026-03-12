@@ -24,10 +24,33 @@ class Settings(BaseSettings):
     
     # === 硅基流动 API ===
     SILICONFLOW_API_KEY: str = Field(default="", description="硅基流动 API密钥")
+    SILICONFLOW_API_BASE: str = Field(
+        default="https://api.siliconflow.cn/v1",
+        description="硅基流动 OpenAI 兼容 API Base（通常以 /v1 结尾）",
+    )
+    SILICONFLOW_DEFAULT_MODEL: str = Field(
+        default="Qwen2.5-7B-Instruct",
+        description="硅基流动默认聊天模型（用于设置页默认值）",
+    )
 
     # === 硅基流动 LLM（OpenAI 兼容）配置 ===
     SILICONFLOW_LLM_TIMEOUT_SEC: float = Field(default=60.0, description="硅基流动 Chat Completions 超时（秒）")
     SILICONFLOW_LLM_MAX_TOKENS: int = Field(default=1024, description="硅基流动 Chat Completions 输出最大 tokens")
+
+    # === Reranker 配置 ===
+    RERANK_MODEL: str = Field(
+        default="Pro/BAAI/bge-reranker-v2-m3",
+        description="重排序模型名称（硅基流动 Rerank API）",
+    )
+    RERANK_API_BASE: str = Field(
+        default="https://api.siliconflow.cn/v1",
+        description="重排序 API Base（默认与硅基流动一致）",
+    )
+    RERANK_TIMEOUT_SEC: float = Field(default=30.0, description="重排序请求超时（秒）")
+    RERANK_RETURN_DOCUMENTS: bool = Field(
+        default=True,
+        description="重排序接口是否返回文档文本（true=返回，false=仅返回索引和分数）",
+    )
 
     # === Antigravity 反代（OpenAI 兼容）===
     ANTIGRAVITY_API_KEY: str = Field(default="", description="Antigravity 反代 API Key（OpenAI 兼容）")

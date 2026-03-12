@@ -62,6 +62,12 @@ ANTIGRAVITY_API_BASE=https://your-domain/v1
 # ---- 可选：增强功能 ----
 LLAMA_CLOUD_API_KEY=your_llamaparse_key      # PDF 高质量解析
 SILICONFLOW_API_KEY=your_siliconflow_key      # BGE-Reranker 重排序
+SILICONFLOW_API_BASE=https://api.siliconflow.cn/v1
+SILICONFLOW_DEFAULT_MODEL=Qwen2.5-7B-Instruct
+RERANK_MODEL=Pro/BAAI/bge-reranker-v2-m3
+RERANK_API_BASE=https://api.siliconflow.cn/v1
+RERANK_TIMEOUT_SEC=30
+RERANK_RETURN_DOCUMENTS=true
 ```
 
 **获取密钥：**

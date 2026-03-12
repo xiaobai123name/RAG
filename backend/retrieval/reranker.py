@@ -5,7 +5,6 @@
 
 import json
 import time
-from pathlib import Path
 
 import httpx
 from typing import List, Dict, Any, Optional, Tuple
@@ -42,9 +41,11 @@ class AdaptiveReranker:
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model: str = "BAAI/bge-reranker-v2-m3",
-        confidence_threshold: float = 0.15,
-        api_base: str = "https://api.siliconflow.cn/v1"
+        model: Optional[str] = None,
+        confidence_threshold: Optional[float] = None,
+        api_base: Optional[str] = None,
+        timeout_sec: Optional[float] = None,
+        return_documents: Optional[bool] = None,
     ):
         """
         初始化重排序器
@@ -54,11 +55,20 @@ class AdaptiveReranker:
             model: 重排序模型名称
             confidence_threshold: 置信度阈值（用于自适应策略）
             api_base: API基础URL
+            timeout_sec: API请求超时时间（秒）
+            return_documents: 是否返回文档文本
         """
         self.api_key = api_key or settings.SILICONFLOW_API_KEY
-        self.model = model
-        self.confidence_threshold = confidence_threshold
-        self.api_base = api_base
+        self.model = (model or settings.RERANK_MODEL).strip()
+        self.confidence_threshold = float(
+            confidence_threshold if confidence_threshold is not None else settings.CONFIDENCE_THRESHOLD
+        )
+        default_api_base = settings.RERANK_API_BASE or settings.SILICONFLOW_API_BASE
+        self.api_base = (api_base or default_api_base).strip().rstrip("/")
+        self.timeout_sec = float(timeout_sec if timeout_sec is not None else settings.RERANK_TIMEOUT_SEC)
+        self.return_documents = bool(
+            return_documents if return_documents is not None else settings.RERANK_RETURN_DOCUMENTS
+        )
     
     def _calculate_confidence(self, results: List[Dict[str, Any]]) -> float:
         """
@@ -138,10 +148,10 @@ class AdaptiveReranker:
             "query": query,
             "documents": documents,
             "top_n": top_n or len(documents),
-            "return_documents": True
+            "return_documents": self.return_documents,
         }
         
-        with httpx.Client(timeout=30.0) as client:
+        with httpx.Client(timeout=self.timeout_sec) as client:
             response = client.post(url, json=payload, headers=headers)
             response.raise_for_status()
             _append_debug_log(

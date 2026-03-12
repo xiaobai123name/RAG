@@ -21,7 +21,7 @@ from ..config import settings
 from ..database.crud import DatabaseManager
 
 
-DEFAULT_SILICONFLOW_API_BASE = "https://api.siliconflow.cn/v1"
+DEFAULT_SILICONFLOW_API_BASE = (getattr(settings, "SILICONFLOW_API_BASE", "") or "https://api.siliconflow.cn/v1").strip().rstrip("/")
 OPENAI_COMPAT_PROVIDERS = {"siliconflow", "antigravity"}
 
 
@@ -290,7 +290,7 @@ class ModelRouter:
                 max_tokens=max_tokens,
                 provider_label="硅基流动",
                 api_key_env="SILICONFLOW_API_KEY",
-                api_base_env="API Base（默认 https://api.siliconflow.cn/v1）",
+                api_base_env=f"API Base（默认 {DEFAULT_SILICONFLOW_API_BASE}）",
             )
             return NormalizedChatModel(model)
 
