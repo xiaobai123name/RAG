@@ -4,6 +4,7 @@
 """
 
 import streamlit as st
+from html import escape
 from pathlib import Path
 import sys
 from datetime import datetime
@@ -21,83 +22,15 @@ from app.auth_cookie import (
     save_login_cookie,
     clear_login_cookie,
 )
+from app.ui_theme import apply_minimal_theme, render_page_header, render_hero
 
 # 页面配置
 st.set_page_config(
     page_title="智能学习伴侣",
-    page_icon="📚",
+    page_icon=":material/school:",
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-
-def load_css():
-    """加载自定义CSS - Notion简约风"""
-    css = """
-    <style>
-    /* 隐藏Streamlit默认元素 */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-    header[data-testid="stHeader"] {display: none;}
-    div[data-testid="stToolbar"] {display: none;}
-    
-    /* 简约风格 */
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-    }
-    
-    /* 时间线样式 */
-    .timeline-item {
-        padding: 12px 16px;
-        border-left: 3px solid #e0e0e0;
-        margin-left: 8px;
-        margin-bottom: 8px;
-        background: #fafafa;
-        border-radius: 0 8px 8px 0;
-    }
-    .timeline-item:hover {
-        border-left-color: #667eea;
-        background: #f5f5ff;
-    }
-    .timeline-time {
-        color: #888;
-        font-size: 0.85em;
-    }
-    .timeline-content {
-        margin-top: 4px;
-    }
-    
-    /* Metric 卡片美化 */
-    div[data-testid="stMetric"] {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 16px;
-        border-radius: 12px;
-        color: white;
-    }
-    div[data-testid="stMetric"] label {
-        color: rgba(255,255,255,0.85) !important;
-    }
-    div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
-        color: white !important;
-        font-size: 2rem !important;
-    }
-    div[data-testid="stMetric"] div[data-testid="stMetricDelta"] {
-        color: rgba(255,255,255,0.9) !important;
-    }
-    
-    /* 按钮样式 */
-    .stButton > button {
-        border-radius: 8px;
-        transition: all 0.3s ease;
-    }
-    .stButton > button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    }
-    </style>
-    """
-    st.markdown(css, unsafe_allow_html=True)
 
 
 def init_session_state():
@@ -118,60 +51,78 @@ def init_session_state():
 
 def login_page():
     """登录/注册页面"""
-    st.markdown("""
-    <div style="text-align: center; padding: 50px 0;">
-        <h1>📚 智能学习伴侣</h1>
-        <p style="color: #888; font-size: 1.1em;">基于RAG的个性化学习助手</p>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    tab1, tab2 = st.tabs(["登录", "注册"])
-    
-    with tab1:
-        with st.form("login_form"):
-            username = st.text_input("用户名", key="login_username")
-            password = st.text_input("密码", type="password", key="login_password")
-            submitted = st.form_submit_button("登录", use_container_width=True)
-            
-            if submitted:
-                if username and password:
-                    success, message, user = st.session_state.auth_service.login(username, password)
-                    if success:
-                        st.session_state.cookie_login_disabled = False
-                        st.session_state.user = {
-                            "id": user.id,
-                            "username": user.username,
-                            "display_name": user.display_name
-                        }
-                        save_login_cookie(user.id)
-                        st.success(message)
-                        st.rerun()
+    render_page_header(
+        "智能学习伴侣",
+        "把学习资料整理成可提问、可练习、可复盘的空间。",
+    )
+    render_hero(
+        "更贴近教学场景的极简界面",
+        "保留原有业务流程，只收敛视觉噪音，让重点回到学习任务本身。",
+    )
+
+    col_form, col_guide = st.columns([1.15, 0.85])
+
+    with col_form:
+        tab1, tab2 = st.tabs(["登录", "注册"])
+
+        with tab1:
+            with st.form("login_form"):
+                username = st.text_input("用户名", key="login_username")
+                password = st.text_input("密码", type="password", key="login_password")
+                submitted = st.form_submit_button("登录", use_container_width=True, type="primary")
+
+                if submitted:
+                    if username and password:
+                        success, message, user = st.session_state.auth_service.login(username, password)
+                        if success:
+                            st.session_state.cookie_login_disabled = False
+                            st.session_state.user = {
+                                "id": user.id,
+                                "username": user.username,
+                                "display_name": user.display_name
+                            }
+                            save_login_cookie(user.id)
+                            st.success(message)
+                            st.rerun()
+                        else:
+                            st.error(message)
                     else:
-                        st.error(message)
-                else:
-                    st.warning("请输入用户名和密码")
-    
-    with tab2:
-        with st.form("register_form"):
-            new_username = st.text_input("用户名", key="reg_username")
-            new_password = st.text_input("密码", type="password", key="reg_password")
-            confirm_password = st.text_input("确认密码", type="password", key="reg_confirm")
-            display_name = st.text_input("显示名称（可选）", key="reg_display")
-            submitted = st.form_submit_button("注册", use_container_width=True)
-            
-            if submitted:
-                if new_password != confirm_password:
-                    st.error("两次输入的密码不一致")
-                elif new_username and new_password:
-                    success, message, user = st.session_state.auth_service.register(
-                        new_username, new_password, display_name
-                    )
-                    if success:
-                        st.success(message + "，请登录")
+                        st.warning("请输入用户名和密码")
+
+        with tab2:
+            with st.form("register_form"):
+                new_username = st.text_input("用户名", key="reg_username")
+                new_password = st.text_input("密码", type="password", key="reg_password")
+                confirm_password = st.text_input("确认密码", type="password", key="reg_confirm")
+                display_name = st.text_input("显示名称（可选）", key="reg_display")
+                submitted = st.form_submit_button("注册", use_container_width=True, type="primary")
+
+                if submitted:
+                    if new_password != confirm_password:
+                        st.error("两次输入的密码不一致")
+                    elif new_username and new_password:
+                        success, message, user = st.session_state.auth_service.register(
+                            new_username, new_password, display_name
+                        )
+                        if success:
+                            st.success(message + "，请登录")
+                        else:
+                            st.error(message)
                     else:
-                        st.error(message)
-                else:
-                    st.warning("请填写用户名和密码")
+                        st.warning("请填写用户名和密码")
+
+    with col_guide:
+        st.markdown(
+            """
+            <section class="proto-panel">
+                <h3>使用流程</h3>
+                <div class="proto-note accent">1. 上传课程资料，建立个人知识库。</div>
+                <div class="proto-note">2. 用智能问答理解概念，用测验练习查漏补缺。</div>
+                <div class="proto-note">3. 根据学习记录持续复习薄弱知识点。</div>
+            </section>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 def get_dashboard_data(user_id: str) -> dict:
@@ -214,9 +165,8 @@ def get_dashboard_data(user_id: str) -> dict:
         upload_time = doc.upload_time
         if upload_time:
             activities.append({
-                "icon": "📄",
                 "time": upload_time,
-                "content": f"上传了文档 **{doc.filename}**",
+                "content": f"上传了文档 {doc.filename}",
                 "type": "document"
             })
     
@@ -226,7 +176,6 @@ def get_dashboard_data(user_id: str) -> dict:
         if conv_time:
             is_socratic = getattr(conv, "mode", "") == "socratic"
             activities.append({
-                "icon": "🧠" if is_socratic else "💬",
                 "time": conv_time,
                 "content": "进行了一次苏格拉底对话" if is_socratic else "进行了一次问答对话",
                 "type": "conversation"
@@ -240,9 +189,8 @@ def get_dashboard_data(user_id: str) -> dict:
             kps = wq.knowledge_points or []
             kp_text = kps[0] if kps else "未知知识点"
             activities.append({
-                "icon": "❌",
                 "time": wq_time,
-                "content": f"在 **{kp_text}** 相关题目中答错",
+                "content": f"在 {kp_text} 相关题目中答错",
                 "type": "wrong"
             })
     
@@ -273,9 +221,11 @@ def get_dashboard_data(user_id: str) -> dict:
     
     return {
         "docs_count": docs_count,
+        "completed_docs_count": len([d for d in docs if d.process_status == "completed"]),
         "conv_count": conv_count,
         "total_quiz": total_quiz,
         "correct_count": correct_count,
+        "quiz_accuracy": (correct_count / total_quiz * 100.0) if total_quiz > 0 else 0.0,
         "wrong_count": wrong_count,
         "mastered_count": mastered_count,
         "total_kp": total_kp,
@@ -285,18 +235,16 @@ def get_dashboard_data(user_id: str) -> dict:
 
 
 def sidebar():
-    """侧边栏 - 极简"""
+    """侧边栏"""
     with st.sidebar:
-        # 用户信息
         st.markdown(
-            f"### 👋 {st.session_state.user['display_name']}",
+            f"### {st.session_state.user['display_name']}",
         )
-        st.caption("今天也是充满智慧的一天。")
+        st.caption("学习空间已就绪。")
         
         st.markdown("---")
         
-        # 退出登录
-        if st.button("🚪 退出登录", use_container_width=True):
+        if st.button("退出登录", use_container_width=True):
             st.session_state.cookie_login_disabled = True
             clear_login_cookie()
             st.session_state.user = None
@@ -306,129 +254,95 @@ def sidebar():
 
 
 def dashboard_page():
-    """仪表盘主页面 - Notion 简约风"""
+    """仪表盘主页面"""
     sidebar()
     
     user_id = st.session_state.user["id"]
     display_name = st.session_state.user["display_name"]
     
-    # ========== 1. 顶部问候 ==========
     hour = datetime.now().hour
     if 5 <= hour < 12:
         greeting = "早上好"
-        emoji = "🌅"
     elif 12 <= hour < 18:
         greeting = "下午好"
-        emoji = "☀️"
     else:
         greeting = "晚上好"
-        emoji = "🌙"
     
-    st.title(f"{emoji} {greeting}，{display_name}")
-    st.caption("欢迎回来，这是你的学习概况。")
-    
-    st.divider()
-    
-    # ========== 2. 核心数据指标 ==========
     data = get_dashboard_data(user_id)
-    
-    col1, col2, col3, col4 = st.columns(4)
-    
-    with col1:
-        st.metric(
-            label="📚 知识库文档",
-            value=data["docs_count"],
-        )
-    
-    with col2:
-        st.metric(
-            label="🧠 已掌握知识点",
-            value=data["mastered_count"],
-            delta=f"共 {data['total_kp']} 个" if data["total_kp"] > 0 else None,
-        )
-    
-    with col3:
-        st.metric(
-            label="📝 累计答题",
-            value=data["total_quiz"],
-            delta=f"正确 {data['correct_count']}" if data["total_quiz"] > 0 else None,
-        )
-    
-    with col4:
-        st.metric(
-            label="❌ 待复习错题",
-            value=data["wrong_count"],
-            delta="需要复习" if data["wrong_count"] > 0 else "全部掌握 ✓",
-            delta_color="inverse" if data["wrong_count"] > 0 else "normal",
-        )
-    
-    st.divider()
-    
-    # ========== 3. 双栏布局：最近动态 + 智能建议 ==========
-    left_col, right_col = st.columns([3, 2])
-    
-    with left_col:
-        st.subheader("🕒 最近足迹")
-        
-        if data["activities"]:
-            for item in data["activities"]:
-                st.markdown(f"""
+    render_page_header(
+        f"{greeting}，{display_name}",
+        "这是你的学习概览与建议，优先处理待复习内容会更高效。",
+    )
+
+    if data["wrong_count"] > 0 and data["top_weak"]:
+        hero_text = f"检测到你在「{data['top_weak']}」相关题目中有待复习内容，建议优先做专项训练。"
+    elif data["docs_count"] == 0:
+        hero_text = "你还没有上传学习资料，先补齐文档后，问答、测验和图谱才能联动发挥作用。"
+    else:
+        hero_text = "当前学习状态稳定，可以继续做综合练习，并用问答功能梳理关键概念。"
+
+    render_hero("今日建议", hero_text)
+
+    cards = [
+        (
+            "知识库文档数",
+            str(data["docs_count"]),
+            f"已处理完成 {data['completed_docs_count']} 份",
+        ),
+        (
+            "已掌握知识点",
+            str(data["mastered_count"]),
+            f"共 {data['total_kp']} 个知识点",
+        ),
+        (
+            "累计答题数",
+            str(data["total_quiz"]),
+            f"正确率 {data['quiz_accuracy']:.0f}%",
+        ),
+        (
+            "待复习错题数",
+            str(data["wrong_count"]),
+            "建议优先专项练习" if data["wrong_count"] > 0 else "当前无待复习错题",
+        ),
+    ]
+
+    metric_cols = st.columns(4)
+    for col, (label, value, foot) in zip(metric_cols, cards):
+        with col:
+            st.markdown(
+                f"""
+                <article class="proto-metric-card">
+                    <div class="proto-metric-label">{escape(label)}</div>
+                    <div class="proto-metric-value">{escape(value)}</div>
+                    <div class="proto-metric-foot">{escape(foot)}</div>
+                </article>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.subheader("最近足迹")
+    if data["activities"]:
+        for item in data["activities"]:
+            st.markdown(
+                f"""
                 <div class="timeline-item">
-                    <span style="font-size: 1.2em; margin-right: 8px;">{item['icon']}</span>
-                    <span class="timeline-time">{item['time_str']}</span>
-                    <div class="timeline-content">{item['content']}</div>
+                    <div class="timeline-left">
+                        <div class="timeline-content">{escape(item['content'])}</div>
+                    </div>
+                    <span class="timeline-time">{escape(item['time_str'])}</span>
                 </div>
-                """, unsafe_allow_html=True)
-        else:
-            st.info("暂无学习记录，开始你的第一步吧！")
-            if st.button("📄 上传第一份文档", use_container_width=True):
-                st.switch_page("pages/2_文档管理.py")
-    
-    with right_col:
-        st.subheader("💡 智能建议")
-        
-        # 根据数据生成建议
-        if data["docs_count"] == 0:
-            st.warning("📄 **开始学习**：上传你的第一份学习资料，开启智能学习之旅。")
-            if st.button("🚀 上传文档", key="cta_upload", use_container_width=True):
-                st.switch_page("pages/2_文档管理.py")
-        
-        elif data["wrong_count"] > 0 and data["top_weak"]:
-            st.error(f"🔴 **需要复习**：检测到你在 **{data['top_weak']}** 模块错误率较高，建议立即复习。")
-            if st.button(f"🎯 专项特训：{data['top_weak'][:10]}...", key="cta_weak", use_container_width=True):
-                st.session_state.selected_topics = [data["top_weak"]]
-                st.switch_page("pages/3_测验练习.py")
-        
-        elif data["total_quiz"] == 0 and data["docs_count"] > 0:
-            st.info("📝 **测试一下**：你还没做过测验，来检验一下学习成果吧！")
-            if st.button("🚀 开始测验", key="cta_quiz", use_container_width=True):
-                st.switch_page("pages/3_测验练习.py")
-        
-        elif data["mastered_count"] < data["total_kp"] * 0.5 and data["total_kp"] > 0:
-            st.warning(f"📈 **继续加油**：你已掌握 {data['mastered_count']}/{data['total_kp']} 个知识点，继续练习可以提升更多！")
-            if st.button("🚀 继续练习", key="cta_practice", use_container_width=True):
-                st.switch_page("pages/3_测验练习.py")
-        
-        else:
-            st.success("🎉 **学习状态良好**：保持这个节奏，你做得很棒！")
-            if st.button("💬 去问问 AI", key="cta_chat", use_container_width=True):
-                st.switch_page("pages/1_智能问答.py")
-        
-        # 快捷入口
-        st.markdown("---")
-        st.caption("快捷入口")
-        c1, c2 = st.columns(2)
-        with c1:
-            if st.button("💬 问答", use_container_width=True):
-                st.switch_page("pages/1_智能问答.py")
-        with c2:
-            if st.button("📝 测验", use_container_width=True):
-                st.switch_page("pages/3_测验练习.py")
+                """,
+                unsafe_allow_html=True,
+            )
+    else:
+        st.info("暂无学习记录，开始你的第一步吧。")
+        if st.button("上传第一份文档", use_container_width=True):
+            st.switch_page("pages/2_文档管理.py")
 
 
 def main():
     """主函数"""
-    load_css()
+    apply_minimal_theme()
     restore_status = init_session_state()
 
     # CookieManager 首次挂载时，先等待组件完成 cookie 读取并自动 rerun。

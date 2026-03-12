@@ -19,6 +19,7 @@ from backend.retrieval.vector_store import VectorStore
 from backend.learning.quiz_generator import QuizGenerator, QuizQuestion
 from backend.learning.knowledge_tracker import KnowledgeTracker
 from app.auth_cookie import ensure_auth_state_defaults, restore_user_from_cookie
+from app.ui_theme import apply_minimal_theme, render_page_header
 
 
 def _ensure_db_manager_class():
@@ -45,7 +46,7 @@ def _ensure_db_manager_class():
 
 st.set_page_config(
     page_title="测验练习 - 学习伴侣",
-    page_icon="📝",
+    page_icon=":material/school:",
     layout="wide"
 )
 
@@ -188,7 +189,7 @@ def render_explanation(
     reasons = _extract_option_reasons(explanation, option_letters)
     is_correct = set(user_answer or []) == set(correct_answer or [])
 
-    st.markdown("### ✅ 核心结论")
+    st.markdown("### 核心结论")
     st.markdown(
         f"- 你的答案：**{', '.join(user_answer) if user_answer else '（未作答）'}**\n"
         f"- 正确答案：**{', '.join(correct_answer)}**"
@@ -197,12 +198,12 @@ def render_explanation(
     if (not is_correct) and show_mistake_hint:
         st.warning(_build_mistake_hint(user_answer, correct_answer, question_type))
 
-    st.markdown("### 🧾 逐项判定（对比表）")
+    st.markdown("### 逐项判定（对比表）")
     rows = []
     for opt in options:
         letter = opt.split(".")[0].strip()
         is_true = letter in (correct_answer or [])
-        verdict = "✅ 正确" if is_true else "❌ 错误"
+        verdict = "正确" if is_true else "错误"
 
         reason = reasons.get(letter, "")
         if not reason:
@@ -216,16 +217,16 @@ def render_explanation(
     st.markdown(table_md)
 
     if explanation:
-        with st.expander("📚 原解析/依据（可选展开）", expanded=False):
+        with st.expander("原解析/依据（可选展开）", expanded=False):
             st.markdown(explanation)
 
 
 def sidebar():
     """侧边栏"""
     with st.sidebar:
-        st.markdown("### 📝 测验练习")
+        st.markdown("### 测验练习")
         
-        if st.button("← 返回主页", use_container_width=True):
+        if st.button("返回主页", use_container_width=True):
             st.switch_page("主页.py")
         
         st.markdown("---")
@@ -243,7 +244,7 @@ def sidebar():
         
         # ==================== 学习统计（仅保留两项） ====================
         quiz_stats = st.session_state.db_manager.get_quiz_statistics(st.session_state.user["id"])
-        st.markdown("#### 📊 学习统计")
+        st.markdown("#### 学习统计")
         col1, col2 = st.columns(2)
         with col1:
             st.metric("累计答题数", quiz_stats["total_answered"])
@@ -253,7 +254,7 @@ def sidebar():
         st.markdown("---")
 
         # ==================== 智能专项选择器 ====================
-        st.markdown("#### 🎯 智能专项选择器")
+        st.markdown("#### 智能专项选择器")
         if "selected_topics" not in st.session_state:
             st.session_state.selected_topics = []
 
@@ -277,20 +278,12 @@ def sidebar():
 
                 # 统一：attempts==0 视为“未练习”（不依赖 mastery_rate 默认值）
                 if attempts == 0:
-                    icon = "⚪"
-                    label = f"{icon} (未练习) {short_kp}"
+                    label = f"(未练习) {short_kp}"
                 elif wrong > 0:
-                    icon = "🔴"
-                    label = f"{icon} (错{wrong}) {short_kp}"
+                    label = f"(错{wrong}) {short_kp}"
                 else:
                     pct = f"{(float(mastery) * 100):.0f}%" if mastery is not None else "—"
-                    if mastery is not None and mastery >= 0.8:
-                        icon = "🟢"
-                    elif mastery is not None and mastery >= 0.4:
-                        icon = "🟡"
-                    else:
-                        icon = "🔴"
-                    label = f"{icon} (掌握{pct}) {short_kp}"
+                    label = f"(掌握{pct}) {short_kp}"
 
                 topic_label_map[kp] = label
                 if is_weak:
@@ -298,11 +291,11 @@ def sidebar():
 
             c1, c2 = st.columns(2)
             with c1:
-                if st.button("✅ 全选薄弱项", use_container_width=True):
+                if st.button("全选薄弱项", use_container_width=True):
                     st.session_state.selected_topics = weak_topics
                     st.rerun()
             with c2:
-                if st.button("🧹 清空", use_container_width=True):
+                if st.button("清空", use_container_width=True):
                     st.session_state.selected_topics = []
                     st.rerun()
 
@@ -333,7 +326,7 @@ def sidebar():
         st.markdown("---")
 
         # ==================== 错题本（Top 5 + st.dialog 重做） ====================
-        st.markdown("#### 🧾 错题本（Top 5）")
+        st.markdown("#### 错题本（Top 5）")
 
         wrong_questions = st.session_state.db_manager.get_recent_wrong_questions(
             st.session_state.user["id"], limit=5
@@ -347,7 +340,7 @@ def sidebar():
                 return
 
             q_type = "单选" if attempt.question_type == "single" else "多选"
-            st.subheader(f"🧩 错题重做（{q_type}）")
+            st.subheader(f"错题重做（{q_type}）")
             st.markdown(attempt.question)
 
             if attempt.knowledge_points:
@@ -370,7 +363,7 @@ def sidebar():
                         chosen.append(opt.split(".")[0].strip())
                 user_answer = chosen
 
-            if st.button("✅ 提交重做", type="primary", use_container_width=True):
+            if st.button("提交重做", type="primary", use_container_width=True):
                 if not user_answer:
                     st.warning("请先选择答案")
                     return
@@ -378,12 +371,12 @@ def sidebar():
                 is_correct = set(user_answer) == set(attempt.correct_answer or [])
                 if is_correct:
                     st.session_state.db_manager.mark_question_solved(attempt_id, user_answer=user_answer)
-                    st.toast("✅ 已更新：错题已移除", icon="✅")
+                    st.toast("已更新：错题已移除")
                     st.rerun()
 
-                st.error(f"❌ 不正确。正确答案: {', '.join(attempt.correct_answer or [])}")
+                st.error(f"回答不正确。正确答案: {', '.join(attempt.correct_answer or [])}")
                 if attempt.explanation:
-                    with st.expander("📖 查看解析", expanded=True):
+                    with st.expander("查看解析", expanded=True):
                         st.markdown(attempt.explanation)
 
         if not wrong_questions:
@@ -391,13 +384,13 @@ def sidebar():
         else:
             for q in wrong_questions:
                 title = _truncate(q.question, 40)
-                if st.button(f"❌ {title}", key=f"wrong_{q.id}", use_container_width=True):
+                if st.button(f"{title}", key=f"wrong_{q.id}", use_container_width=True):
                     _redo_dialog(q.id)
 
         st.markdown("---")
 
         # ==================== 其他（收起） ====================
-        with st.expander("📜 答题历史", expanded=False):
+        with st.expander("答题历史", expanded=False):
             if hasattr(st.session_state.db_manager, "get_quiz_session_history"):
                 quiz_history = st.session_state.db_manager.get_quiz_session_history(
                     st.session_state.user["id"]
@@ -411,7 +404,7 @@ def sidebar():
                         accuracy_pct = session_data["accuracy"] * 100
 
                         time_str = answered_at.strftime("%m-%d %H:%M") if answered_at else "未知时间"
-                        title = f"📋 {time_str} ({correct}/{total}题 {accuracy_pct:.0f}%)"
+                        title = f"{time_str}（{correct}/{total}题 {accuracy_pct:.0f}%）"
 
                         is_current = (
                             st.session_state.get("viewing_history")
@@ -433,7 +426,7 @@ def sidebar():
             else:
                 st.caption("请刷新页面加载历史功能")
 
-        if st.button("🔄 重新开始", use_container_width=True):
+        if st.button("重新开始", use_container_width=True):
             st.session_state.db_manager.delete_unanswered_quiz_attempts(st.session_state.user["id"])
             st.session_state.current_quiz = None
             st.session_state.quiz_attempt_ids = []
@@ -446,7 +439,7 @@ def sidebar():
 
 def generate_quiz_section():
     """生成测验的设置界面"""
-    st.markdown("### ⚙️ 测验设置")
+    st.markdown("### 测验设置")
 
     def _start_quiz(document_ids, num_questions, question_type, difficulty, knowledge_points=None):
         with st.spinner("正在生成测验题目..."):
@@ -483,7 +476,7 @@ def generate_quiz_section():
             except Exception as e:
                 st.error(f"生成测验时出错: {str(e)}")
 
-    tab1, tab2 = st.tabs(["📚 综合复习", "🎯 专项突破"])
+    tab1, tab2 = st.tabs(["综合复习", "专项突破"])
 
     with tab1:
         st.caption("基于选定的文档范围出题")
@@ -526,7 +519,7 @@ def generate_quiz_section():
                 format_func=lambda x: {"easy": "简单", "medium": "中等", "hard": "困难"}[x],
             )
 
-        if st.button("🎯 生成测验", type="primary", use_container_width=True, key="review_start"):
+        if st.button("生成测验", use_container_width=True, key="review_start"):
             if not selected_docs:
                 st.warning("请至少选择一个文档")
             else:
@@ -543,7 +536,7 @@ def generate_quiz_section():
 
         selected_topics = st.session_state.get("selected_topics", [])
         if selected_topics:
-            st.info("🎯 当前专项知识点：" + " | ".join(selected_topics))
+            st.info("当前专项知识点：" + " | ".join(selected_topics))
         else:
             st.warning("请先在侧边栏「智能专项选择器」选择至少一个知识点")
 
@@ -624,12 +617,12 @@ def display_question(question: QuizQuestion, index: int, show_result: bool = Fal
         is_correct = set(user_answer) == set(question.correct_answer)
         
         if is_correct:
-            st.success("✅ 回答正确！")
+            st.success("回答正确。")
         else:
-            st.error(f"❌ 回答错误。正确答案: {', '.join(question.correct_answer)}")
+            st.error(f"回答错误。正确答案: {', '.join(question.correct_answer)}")
             
             # 显示解析
-            with st.expander("📖 查看解析"):
+            with st.expander("查看解析"):
                 st.markdown(question.explanation)
         
         # 显示知识点标签
@@ -651,24 +644,24 @@ def display_history_question(question: QuizQuestion, index: int, user_answer: li
         is_correct_answer = opt_letter in question.correct_answer
         
         if is_user_selected and is_correct_answer:
-            st.markdown(f"✅ **{opt}**")
+            st.markdown(f"**{opt}**（你的选择，正确）")
         elif is_user_selected and not is_correct_answer:
-            st.markdown(f"❌ ~~{opt}~~")
+            st.markdown(f"~~{opt}~~（你的选择，不正确）")
         elif is_correct_answer:
-            st.markdown(f"✓ {opt} *(正确答案)*")
+            st.markdown(f"{opt}（正确答案）")
         else:
             st.markdown(f"　 {opt}")
     
     # 显示结果
     is_correct = set(user_answer) == set(question.correct_answer)
     if is_correct:
-        st.success("✅ 回答正确！")
+        st.success("回答正确。")
     else:
-        st.error(f"❌ 回答错误。你的答案: {', '.join(user_answer)}，正确答案: {', '.join(question.correct_answer)}")
+        st.error(f"回答错误。你的答案: {', '.join(user_answer)}，正确答案: {', '.join(question.correct_answer)}")
     
     # 显示解析
     if question.explanation:
-        with st.expander("📖 查看解析", expanded=not is_correct):
+        with st.expander("查看解析", expanded=not is_correct):
             st.markdown(question.explanation)
     
     # 显示知识点
@@ -683,10 +676,10 @@ def quiz_section():
     
     if is_viewing_history:
         # 查看历史记录模式
-        st.markdown(f"### 📜 历史答题记录 ({len(questions)} 道题)")
-        st.info("📋 这是您之前的答题记录，可以回顾题目和解析")
+        st.markdown(f"### 历史答题记录（{len(questions)} 道题）")
+        st.info("这是你之前的答题记录，可回顾题目和解析。")
     else:
-        st.markdown(f"### 📝 测验进行中 ({len(questions)} 道题)")
+        st.markdown(f"### 测验进行中（{len(questions)} 道题）")
     
     # 进度条 / 得分统计
     if is_viewing_history or st.session_state.quiz_submitted:
@@ -712,7 +705,7 @@ def quiz_section():
             st.markdown("---")
         
         # 返回按钮
-        if st.button("📝 开始新测验", use_container_width=True):
+        if st.button("开始新测验", use_container_width=True):
             st.session_state.current_quiz = None
             st.session_state.quiz_attempt_ids = []
             st.session_state.quiz_answers = {}
@@ -731,7 +724,7 @@ def quiz_section():
             answered = len([a for a in st.session_state.quiz_answers.values() if a])
             col1, col2 = st.columns([1, 1])
             with col1:
-                if st.button("📤 提交答案", type="primary", use_container_width=True):
+                if st.button("提交答案", type="primary", use_container_width=True):
                     if answered < len(questions):
                         st.warning("请回答所有题目后再提交")
                     else:
@@ -760,7 +753,7 @@ def quiz_section():
                         st.session_state.quiz_submitted = True
                         st.rerun()
             with col2:
-                if st.button("🔄 重新开始", use_container_width=True):
+                if st.button("重新开始", use_container_width=True):
                     # 删除数据库中未回答的测验
                     st.session_state.db_manager.delete_unanswered_quiz_attempts(
                         st.session_state.user["id"]
@@ -778,9 +771,9 @@ def quiz_section():
             )
             
             # 使用 Streamlit 原生组件显示结果
-            st.success(f"🎉 测验完成！得分: {correct_count} / {len(questions)} ({correct_count/len(questions)*100:.0f}%)")
+            st.success(f"测验完成！得分: {correct_count} / {len(questions)} ({correct_count/len(questions)*100:.0f}%)")
             
-            if st.button("📝 开始新测验", use_container_width=True):
+            if st.button("开始新测验", use_container_width=True):
                 st.session_state.current_quiz = None
                 st.session_state.quiz_attempt_ids = []
                 st.session_state.quiz_answers = {}
@@ -790,13 +783,16 @@ def quiz_section():
 
 def main():
     """主函数"""
+    apply_minimal_theme()
     if not init_session():
         return
     
     sidebar()
     
-    st.title("📝 测验练习")
-    st.markdown("基于您的学习资料自动生成测验题目，巩固所学知识")
+    render_page_header(
+        "测验练习",
+        "保留“配置态 / 答题态”分离，以更简洁的方式组织练习流程。",
+    )
     
     if st.session_state.current_quiz is None:
         generate_quiz_section()

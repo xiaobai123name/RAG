@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>极简 Streamlit 原型</title>
+  <style>
+    :root {
+      --bg: #f7f7f5;
+      --panel: #ffffff;
+      --soft: #fbfbfa;
+      --text: #202124;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2f5d50;
+      --accent-soft: #edf4f1;
+      --warn: #8b5e34;
+      --warn-soft: #faf4ec;
+      --danger: #9b4d4d;
+      --danger-soft: #fbf1f1;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(17, 24, 39, 0.05);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--text); }
+    .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    .nav { border-right: 1px solid var(--line); padding: 24px 18px; background: #fcfcfb; }
+    .brand { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .brand h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+    .brand p, .muted { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .title-xs { margin: 0 0 10px; font-size: 12px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+    .stack, .nav-list, .state-list, .timeline, .doc-list, .msg-list, .form-list { display: grid; gap: 10px; }
+    .nav-section { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .state-list label { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+    .nav-btn, .chip, .tab-btn, .ghost-btn, .primary-btn, .small-btn { border: 1px solid transparent; cursor: pointer; font: inherit; transition: .18s ease; }
+    .nav-btn { text-align: left; width: 100%; padding: 10px 12px; border-radius: 12px; background: transparent; color: var(--text); }
+    .nav-btn.active, .nav-btn:hover { background: #f0f3f2; color: var(--accent); }
+    .main { padding: 28px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+    .header h2 { margin: 0 0 8px; font-size: 30px; font-weight: 600; letter-spacing: -.03em; }
+    .header p { margin: 0; color: var(--muted); line-height: 1.7; }
+    .panel, .hero, .metric, .msg, .doc-item, .question, .graph { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .hero, .panel, .metric, .doc-item, .question, .graph { padding: 20px; }
+    .hero { padding: 28px; margin-bottom: 18px; background: linear-gradient(180deg, #ffffff, #fbfbfa); }
+    .hero h3 { margin: 0 0 10px; font-size: 34px; font-weight: 600; letter-spacing: -.04em; }
+    .hero p { margin: 0; color: var(--muted); max-width: 760px; line-height: 1.8; }
+    .grid-2, .grid-3, .metrics, .chat-layout, .graph-layout { display: grid; gap: 18px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .chat-layout { grid-template-columns: 280px 1fr; }
+    .graph-layout { grid-template-columns: 280px 1fr; }
+    .metric { min-height: 128px; display: flex; flex-direction: column; justify-content: space-between; }
+    .metric-label { color: var(--muted); font-size: 13px; }
+    .metric-value { font-size: 34px; font-weight: 600; letter-spacing: -.03em; }
+    .metric-foot { color: var(--muted); font-size: 13px; }
+    .timeline-item, .note, .option { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--soft); }
+    .timeline-item { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .timeline-item span { color: var(--muted); white-space: nowrap; font-size: 13px; }
+    .note { font-size: 14px; line-height: 1.7; }
+    .accent { background: var(--accent-soft); border-color: #d8e6e0; color: var(--accent); }
+    .warn { background: var(--warn-soft); border-color: #efdfc9; color: var(--warn); }
+    .danger { background: var(--danger-soft); border-color: #efd7d7; color: var(--danger); }
+    .actions, .chips, .tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+    .ghost-btn, .primary-btn, .small-btn, .chip, .tab-btn { padding: 10px 14px; border-radius: 999px; background: white; border-color: var(--line); color: var(--text); }
+    .primary-btn { background: var(--accent); color: white; border-color: var(--accent); }
+    .chip.active, .tab-btn.active { background: #eef3f1; color: var(--accent); border-color: #d6e2dd; }
+    .tab-panel { display: none; margin-top: 14px; }
+    .tab-panel.active { display: block; }
+    .divider { height: 1px; background: var(--line); margin: 6px 0; }
+    .history-list { display: grid; gap: 8px; }
+    .checkbox-row { display: flex; gap: 10px; align-items: center; color: var(--text); }
+    input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font: inherit; background: white; color: var(--text); }
+    input[type="range"] { padding: 0; }
+    textarea { min-height: 96px; resize: vertical; }
+    .msg { padding: 16px; max-width: 86%; }
+    .msg.user { justify-self: end; background: #f5f7f6; }
+    .msg-meta { margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+    .status { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); background: var(--soft); }
+    .status.ok { color: var(--accent); background: var(--accent-soft); border-color: #d8e6e0; }
+    .status.warn { color: var(--warn); background: var(--warn-soft); border-color: #efdfc9; }
+    .status.danger { color: var(--danger); background: var(--danger-soft); border-color: #efd7d7; }
+    .progress { height: 10px; border-radius: 999px; overflow: hidden; background: #eef0f2; }
+    .progress > span { display: block; height: 100%; background: var(--accent); width: 42%; }
+    .options { display: grid; gap: 10px; margin-top: 12px; }
+    .option.selected { background: var(--accent-soft); border-color: #d8e6e0; color: var(--accent); }
+    .graph-board { min-height: 360px; position: relative; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, #ffffff, #fbfbfa); }
+    .graph-node { position: absolute; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: white; box-shadow: var(--shadow); cursor: pointer; }
+    .graph-node.active { background: var(--accent-soft); border-color: #d8e6e0; color: var(--accent); }
+    .graph-line { position: absolute; height: 2px; background: #d9dde2; transform-origin: left center; }
+    .toolbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .toolbar .muted { font-size: 13px; }
+    .hidden { display: none !important; }
+    @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } .nav { border-right: 0; border-bottom: 1px solid var(--line); } .grid-2, .grid-3, .metrics, .chat-layout, .graph-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="nav">
+      <div class="brand">
+        <h1>智能学习伴侣</h1>
+        <p>极简风原型，刻意控制视觉噪音，更贴近 Streamlit 可实现范围。</p>
+      </div>
+      <div class="title-xs">页面</div>
+      <div class="nav-list">
+        <button class="nav-btn active" data-page="home">主页</button>
+        <button class="nav-btn" data-page="chat">智能问答</button>
+        <button class="nav-btn" data-page="docs">文档管理</button>
+        <button class="nav-btn" data-page="quiz">测验练习</button>
+        <button class="nav-btn" data-page="graph">知识图谱</button>
+        <button class="nav-btn" data-page="settings">设置</button>
+      </div>
+      <div class="nav-section">
+        <div class="title-xs">状态切换</div>
+        <div class="state-list">
+          <label><input id="state-login" type="checkbox" checked /> 已登录</label>
+          <label><input id="state-docs" type="checkbox" checked /> 有已处理文档</label>
+          <label><input id="state-quiz" type="checkbox" /> 正在进行测验</label>
+          <label><input id="state-graph" type="checkbox" checked /> 已构建图谱</label>
+        </div>
+      </div>
+    </aside>
+    <main class="main">
+      <section class="page active" id="page-home">
+        <div class="header">
+          <div>
+            <h2>主页</h2>
+            <p>这是更贴近 Streamlit 的极简方向：少装饰、少夸张卡片、少 AI 味文案，重点只放在层级和秩序。</p>
+          </div>
+          <button class="ghost-btn" id="toggle-home-state">切换登录态</button>
+        </div>
+
+        <div id="home-guest">
+          <div class="hero">
+            <h3>把学习资料整理成可提问、可练习、可复盘的空间。</h3>
+            <p>保留现有业务结构，不改流程，只把视觉收敛到更像学校项目和教育工具的风格。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="tabs">
+                <button class="tab-btn active" data-tab="login">登录</button>
+                <button class="tab-btn" data-tab="register">注册</button>
+              </div>
+              <div class="tab-panel active" id="tab-login">
+                <div class="stack">
+                  <input type="text" placeholder="用户名" />
+                  <input type="password" placeholder="密码" />
+                  <button class="primary-btn">登录</button>
+                  <div class="note">状态反馈：用户名为空、密码错误、登录成功。</div>
+                </div>
+              </div>
+              <div class="tab-panel" id="tab-register">
+                <div class="stack">
+                  <input type="text" placeholder="用户名" />
+                  <input type="password" placeholder="密码" />
+                  <input type="password" placeholder="确认密码" />
+                  <input type="text" placeholder="显示名称（可选）" />
+                  <button class="primary-btn">注册</button>
+                  <div class="note">状态反馈：两次密码不一致、用户名已存在、注册成功。</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>使用流程</h3>
+              <div class="stack">
+                <div class="note accent">1. 上传课程资料，系统建立个人知识库。</div>
+                <div class="note">2. 用智能问答理解概念，用测验练习查漏补缺。</div>
+                <div class="note">3. 根据学习记录继续复习薄弱知识点。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="home-dashboard" class="hidden">
+          <div class="hero">
+            <h3>晚上好，张同学</h3>
+            <p>今天建议先复习贝叶斯公式，再做 5 题专项训练，最后回到问答页梳理概念。</p>
+            <div class="actions" style="margin-top:16px;">
+              <button class="primary-btn" data-jump="quiz">开始今日复习</button>
+              <button class="ghost-btn" data-jump="docs">文档管理</button>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <article class="metric"><div class="metric-label">知识库文档数</div><div class="metric-value">12</div><div class="metric-foot">已处理完成 10 份</div></article>
+            <article class="metric"><div class="metric-label">已掌握知识点</div><div class="metric-value">38</div><div class="metric-foot">共 61 个知识点</div></article>
+            <article class="metric"><div class="metric-label">累计答题数</div><div class="metric-value">146</div><div class="metric-foot">正确率 81%</div></article>
+            <article class="metric"><div class="metric-label">待复习错题数</div><div class="metric-value">9</div><div class="metric-foot">建议优先专项训练</div></article>
+          </div>
+
+          <div class="grid-2" style="margin-top:18px;">
+            <section class="panel">
+              <h3>最近足迹</h3>
+              <div class="timeline">
+                <div class="timeline-item"><strong>上传《概率统计期中复习》</strong><span>18 分钟前</span></div>
+                <div class="timeline-item"><strong>进行了 1 次普通问答</strong><span>2 小时前</span></div>
+                <div class="timeline-item"><strong>贝叶斯公式相关题目答错</strong><span>昨天</span></div>
+              </div>
+            </section>
+            <section class="panel">
+              <h3>智能建议</h3>
+              <div class="note warn">检测到你在“贝叶斯公式”模块错误率偏高，建议先开始专项突破。</div>
+              <div class="actions" style="margin-top:14px;">
+                <button class="primary-btn" data-jump="quiz">去处理这个问题</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-chat">
+        <div class="header">
+          <div>
+            <h2>智能问答</h2>
+            <p>聊天页继续保留，但尽量做成更清爽的两栏结构，不追求花哨效果。</p>
+          </div>
+        </div>
+        <div class="chat-layout">
+          <aside class="panel">
+            <div class="stack">
+              <div>
+                <h4>对话模式</h4>
+                <div class="chips">
+                  <button class="chip active" data-chat-mode="normal">普通问答</button>
+                  <button class="chip" data-chat-mode="socratic">苏格拉底</button>
+                </div>
+              </div>
+              <div id="qa-preferences">
+                <div class="divider"></div>
+                <h4>回答偏好</h4>
+                <div class="form-list">
+                  <div class="muted">回答风格</div>
+                  <label class="checkbox-row"><input type="radio" name="qa-style" /> 教学讲解</label>
+                  <label class="checkbox-row"><input type="radio" name="qa-style" checked /> 简洁直接</label>
+                  <label class="checkbox-row"><input type="radio" name="qa-style" /> 更严谨（偏考试）</label>
+                  <div class="muted" style="margin-top:6px;">篇幅（正文）</div>
+                  <input type="range" min="200" max="600" value="350" />
+                  <div class="muted">350</div>
+                  <label class="checkbox-row"><input type="checkbox" /> 正文显示引用角标（如〔1〕）</label>
+                  <label class="checkbox-row"><input type="checkbox" checked /> 允许在结尾追问一个澄清问题</label>
+                </div>
+              </div>
+              <div>
+                <h4>文档范围</h4>
+                <div class="chips">
+                  <button class="chip active">全部文档</button>
+                  <button class="chip">概率统计</button>
+                </div>
+              </div>
+              <button class="small-btn">新建对话</button>
+              <div id="chat-summary" class="note accent hidden">学习总结：你已经能解释先验概率，但还需要区分条件概率与后验概率。</div>
+              <div>
+                <h4>历史对话</h4>
+                <div class="history-list">
+                  <button class="nav-btn active">贝叶斯公式怎么理解</button>
+                  <button class="nav-btn">条件概率的意义</button>
+                  <button class="nav-btn">泊松分布例题</button>
+                </div>
+              </div>
+            </div>
+          </aside>
+          <div class="stack">
+            <div id="chat-empty" class="note warn hidden">
+              暂无可用文档，请先到“文档管理”上传并处理学习资料。
+            </div>
+            <div id="chat-content">
+              <div class="panel">
+                <h3 id="chat-title">普通问答</h3>
+                <p id="chat-desc" class="muted">直接回答问题，并在下方展示引用来源。</p>
+              </div>
+              <div class="msg-list">
+                <article class="msg user"><div class="msg-meta">用户</div>贝叶斯公式为什么总让我觉得绕？</article>
+                <article class="msg">
+                  <div class="msg-meta" id="chat-role">助手</div>
+                  <div id="chat-answer">可以把它理解成“看到新证据后，重新修正原先判断”的公式。</div>
+                  <div id="chat-citations" class="note" style="margin-top:12px;">参考来源：《概率统计期中复习》p.12</div>
+                </article>
+              </div>
+              <div class="panel">
+                <div class="stack">
+                  <textarea id="chat-input" placeholder="输入问题，原型会追加一条示例回复。"></textarea>
+                  <div class="actions"><button class="primary-btn" id="chat-send">发送</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-docs">
+        <div class="header">
+          <div>
+            <h2>文档管理</h2>
+            <p>只保留上传区、处理进度和文档列表三个核心区域。</p>
+          </div>
+          <button class="primary-btn" id="simulate-doc-process">模拟处理进度</button>
+        </div>
+        <div class="stack">
+          <div class="panel"><h3>上传文档</h3><div class="note">拖拽或选择文件上传。视觉上保持克制，不做夸张上传区。</div></div>
+          <div id="doc-process" class="panel hidden"><h3>处理过程</h3><div class="stack"><strong id="doc-step">正在保存文件...</strong><div class="progress"><span id="doc-bar" style="width:12%"></span></div><div id="doc-log" class="muted">保存文件、创建记录、解析内容、智能分块、向量化、完成。</div></div></div>
+          <div class="panel">
+            <h3>我的文档</h3>
+            <div class="doc-list">
+              <article class="doc-item"><strong>概率统计期中复习.pdf</strong><div style="margin:10px 0;"><span class="status ok">已完成</span></div><div class="muted">1.8 MB · 46 片段 · 2026-03-10</div></article>
+              <article class="doc-item"><strong>离散数学速记.md</strong><div style="margin:10px 0;"><span class="status warn">处理中</span></div><div class="muted">264 KB · 2026-03-12</div></article>
+              <article class="doc-item"><strong>高数错题整理.docx</strong><div style="margin:10px 0;"><span class="status danger">处理失败</span></div><div class="muted">902 KB · 2026-03-09</div></article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-quiz">
+        <div class="header">
+          <div>
+            <h2>测验练习</h2>
+            <p>保留“配置态 / 答题态”分离，但整体视觉保持简单。</p>
+          </div>
+          <button class="ghost-btn" id="toggle-quiz-view">切换测验状态</button>
+        </div>
+        <div class="chat-layout">
+          <aside class="panel">
+            <div class="stack">
+              <div>
+                <h4>学习统计</h4>
+                <p class="muted">累计答题数：146</p>
+                <p class="muted">正确率：81%</p>
+              </div>
+              <div>
+                <h4>智能专项选择器</h4>
+                <div class="chips">
+                  <button class="chip active">全选薄弱项</button>
+                  <button class="chip">清空</button>
+                  <button class="chip active">贝叶斯公式 42%</button>
+                  <button class="chip">全概率公式 57%</button>
+                </div>
+              </div>
+              <div>
+                <h4>错题本 Top 5</h4>
+                <div class="history-list">
+                  <button class="nav-btn">单选｜贝叶斯公式应用</button>
+                  <button class="nav-btn">多选｜条件概率概念辨析</button>
+                </div>
+              </div>
+              <div>
+                <h4>答题历史</h4>
+                <div class="history-list">
+                  <button class="nav-btn">03-11 20:30 · 7/10 · 70%</button>
+                  <button class="nav-btn">03-10 18:05 · 9/10 · 90%</button>
+                </div>
+              </div>
+              <button class="small-btn">重新开始</button>
+            </div>
+          </aside>
+          <div class="stack">
+            <div id="quiz-setup">
+              <div class="panel">
+                <div class="tabs">
+                  <button class="tab-btn active" data-quiz-tab="review">综合复习</button>
+                  <button class="tab-btn" data-quiz-tab="focus">专项突破</button>
+                </div>
+                <div class="tab-panel active" id="quiz-tab-review"><div class="grid-3"><div class="note">文档范围：概率统计</div><div class="note">题目数量：5 题</div><div class="note">题型与难度：混合 / 中等</div></div><div class="actions" style="margin-top:14px;"><button class="primary-btn" id="start-quiz">生成测验</button></div></div>
+                <div class="tab-panel" id="quiz-tab-focus"><div class="note accent">基于左侧已选知识点开始专项特训。</div><div class="actions" style="margin-top:14px;"><button class="primary-btn" id="start-focus-quiz">开始专项特训</button></div></div>
+              </div>
+            </div>
+            <div id="quiz-active" class="stack hidden">
+              <div class="panel"><h3>综合复习测验</h3><div class="progress"><span style="width:40%"></span></div><p class="muted" style="margin:10px 0 0;">已回答 2 / 5</p></div>
+              <article class="question"><div class="status warn">单选题</div><h4 style="margin:12px 0;">检测为阳性时真正患病的概率需要用哪类公式推断？</h4><div class="options"><div class="option">A. 全概率公式</div><div class="option selected">B. 贝叶斯公式</div><div class="option">C. 乘法公式</div></div></article>
+              <div id="quiz-result" class="note accent hidden">测验完成总结：你已经能识别贝叶斯公式的应用场景，但仍容易混淆条件概率与后验概率。</div>
+              <div class="actions"><button class="primary-btn" id="submit-quiz">提交答案</button><button class="ghost-btn">重新开始</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-graph">
+        <div class="header">
+          <div>
+            <h2>知识图谱</h2>
+            <p>知识图谱页在这个极简方向里不做炫酷画布，而是保留结构：左侧控制区、构图前说明态、构图后图谱态、实体详情态。</p>
+          </div>
+          <button class="ghost-btn" id="toggle-graph-view">切换图谱状态</button>
+        </div>
+
+        <div class="graph-layout">
+          <aside class="panel">
+            <div class="stack">
+              <div>
+                <h4>文档选择</h4>
+                <select>
+                  <option>全部文档</option>
+                  <option>概率统计期中复习.pdf</option>
+                </select>
+              </div>
+              <div>
+                <h4>构图策略</h4>
+                <div class="chips">
+                  <button class="chip active">逐文档构建再合并</button>
+                  <button class="chip">全局一次构建</button>
+                </div>
+              </div>
+              <label class="muted"><input type="checkbox" checked /> 启用实体对齐</label>
+              <div class="actions">
+                <button class="primary-btn">构建图谱</button>
+                <button class="ghost-btn">重置筛选</button>
+              </div>
+              <div>
+                <h4>图谱统计</h4>
+                <p class="muted">实体数：36</p>
+                <p class="muted">关系数：52</p>
+                <p class="muted">实体类型：概念 14 / 公式 6 / 方法 5</p>
+              </div>
+              <div>
+                <h4>搜索实体</h4>
+                <div class="chips">
+                  <button class="chip" data-graph-entity="bayes">贝叶斯公式</button>
+                  <button class="chip" data-graph-entity="posterior">后验概率</button>
+                </div>
+              </div>
+              <div>
+                <h4>图谱显示设置</h4>
+                <div class="form-list">
+                  <select>
+                    <option>布局模式：层级</option>
+                    <option>布局模式：力导向</option>
+                  </select>
+                  <label class="checkbox-row"><input type="checkbox" checked /> 聚焦模式（仅显示选中节点邻域）</label>
+                  <label class="checkbox-row"><input type="checkbox" checked /> 显示关系标签</label>
+                  <label class="checkbox-row"><input type="checkbox" /> 简化公式 / LaTeX</label>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="stack">
+            <div id="graph-empty" class="panel">
+              <h3>先在左侧选择文档并点击构建</h3>
+              <div class="stack">
+                <div class="note">构图前需要有清楚的说明态，告诉用户这里会提取实体与关系，并在构图后支持点击节点查看详情。</div>
+                <div class="grid-3">
+                  <div class="note accent">实体抽取：概念、公式、方法、应用场景</div>
+                  <div class="note">关系发现：定义、推导、依赖、包含</div>
+                  <div class="note">交互探索：点击节点查看详情与关联实体</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="graph-built" class="grid-2 hidden">
+              <div class="graph">
+                <div class="toolbar">
+                  <strong>图谱画布</strong>
+                  <span class="muted">点击节点查看详情</span>
+                </div>
+                <div class="graph-board">
+                  <div class="graph-line" style="left:122px;top:104px;width:184px;transform:rotate(14deg);"></div>
+                  <div class="graph-line" style="left:210px;top:168px;width:128px;transform:rotate(34deg);"></div>
+                  <div class="graph-line" style="left:188px;top:242px;width:116px;transform:rotate(-18deg);"></div>
+                  <div class="graph-node active" style="left:62px;top:82px;" data-entity="bayes">贝叶斯公式</div>
+                  <div class="graph-node" style="left:300px;top:128px;" data-entity="posterior">后验概率</div>
+                  <div class="graph-node" style="left:166px;top:244px;" data-entity="prior">先验概率</div>
+                  <div class="graph-node" style="left:452px;top:224px;" data-entity="evidence">似然</div>
+                </div>
+              </div>
+
+              <div class="panel" id="graph-detail">
+                <h3>贝叶斯公式</h3>
+                <p class="muted">类型：公式</p>
+                <div class="stack">
+                  <div class="note">用于根据新证据修正原先判断，是连接先验概率、似然和后验概率的核心公式。</div>
+                  <div class="note">来源文档：概率统计期中复习.pdf</div>
+                  <div class="note">关联实体：后验概率、先验概率、似然、医学检测</div>
+                  <div class="actions">
+                    <button class="small-btn">查看关联实体</button>
+                    <button class="small-btn">关闭详情</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="header">
+          <div>
+            <h2>设置</h2>
+            <p>继续保留 tab 配置中心，不拆散，不做复杂设计。</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="tabs">
+            <button class="tab-btn active" data-settings-tab="api">API配置</button>
+            <button class="tab-btn" data-settings-tab="user">用户设置</button>
+            <button class="tab-btn" data-settings-tab="rag">RAG参数</button>
+            <button class="tab-btn" data-settings-tab="data">数据管理</button>
+            <button class="tab-btn" data-settings-tab="model">模型选择</button>
+          </div>
+          <div class="tab-panel active" id="settings-api">
+            <div class="grid-2">
+              <div class="note">Google Gemini API：已配置<br />用途：智能问答与嵌入</div>
+              <div class="note">LlamaParse API：未配置<br />用途：高级 PDF 解析</div>
+              <div class="note">硅基流动 API：已配置<br />用途：重排序</div>
+              <div class="note">Antigravity 反代：已配置<br />用途：OpenAI 兼容接入</div>
+            </div>
+            <div class="note" style="margin-top:14px;">这里还应保留 `.env` 配置说明代码块和“修改后需要重启应用”的提示。</div>
+          </div>
+          <div class="tab-panel" id="settings-user">
+            <div class="grid-2">
+              <div class="note">用户名：zhangsan<br />显示名称：张同学<br />注册时间：2026-01-05<br />最后登录：2026-03-12</div>
+              <div class="stack">
+                <input type="password" placeholder="当前密码" />
+                <input type="password" placeholder="新密码" />
+                <input type="password" placeholder="确认新密码" />
+                <button class="primary-btn">修改密码</button>
+              </div>
+            </div>
+          </div>
+          <div class="tab-panel" id="settings-rag">
+            <div class="grid-3">
+              <div class="note">分块设置<br />子 Chunk 大小 / Chunk 重叠</div>
+              <div class="note">检索设置<br />Top-K / 重排序数量</div>
+              <div class="note">模型设置<br />LLM 模型 / Embedding 模型</div>
+            </div>
+          </div>
+          <div class="tab-panel" id="settings-data">
+            <div class="grid-2">
+              <div class="note">文档数量：12<br />总大小：18.6 MB<br />知识片段数量：382</div>
+              <div class="note danger">危险操作：清空所有文档前需要二次确认。这里要保留取消 / 确认删除的交互层级。</div>
+            </div>
+          </div>
+          <div class="tab-panel" id="settings-model">
+            <div class="stack">
+              <div class="note">智能问答（RAG）：厂商 / 模型名称 / temperature</div>
+              <div class="note">苏格拉底对话：厂商 / 模型名称 / temperature</div>
+              <div class="note">测验练习：厂商 / 模型名称 / temperature</div>
+              <div class="note">知识图谱构建：厂商 / 模型名称 / temperature</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+<script>
+  const navButtons = document.querySelectorAll("[data-page]");
+  const pages = document.querySelectorAll(".page");
+  const loginState = document.getElementById("state-login");
+  const docsState = document.getElementById("state-docs");
+  const quizState = document.getElementById("state-quiz");
+  const graphState = document.getElementById("state-graph");
+  const homeGuest = document.getElementById("home-guest");
+  const homeDashboard = document.getElementById("home-dashboard");
+  const chatEmpty = document.getElementById("chat-empty");
+  const chatContent = document.getElementById("chat-content");
+  const quizSetup = document.getElementById("quiz-setup");
+  const quizActive = document.getElementById("quiz-active");
+  const graphEmpty = document.getElementById("graph-empty");
+  const graphBuilt = document.getElementById("graph-built");
+
+  function showPage(page) {
+    pages.forEach(p => p.classList.toggle("active", p.id === `page-${page}`));
+    navButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.page === page));
+  }
+
+  function syncState() {
+    homeGuest.classList.toggle("hidden", loginState.checked);
+    homeDashboard.classList.toggle("hidden", !loginState.checked);
+    chatEmpty.classList.toggle("hidden", docsState.checked);
+    chatContent.classList.toggle("hidden", !docsState.checked);
+    quizSetup.classList.toggle("hidden", quizState.checked);
+    quizActive.classList.toggle("hidden", !quizState.checked);
+    graphEmpty.classList.toggle("hidden", graphState.checked);
+    graphBuilt.classList.toggle("hidden", !graphState.checked);
+  }
+
+  navButtons.forEach(btn => btn.addEventListener("click", () => showPage(btn.dataset.page)));
+  document.querySelectorAll("[data-jump]").forEach(btn => btn.addEventListener("click", () => showPage(btn.dataset.jump)));
+  [loginState, docsState, quizState, graphState].forEach(el => el.addEventListener("change", syncState));
+
+  document.getElementById("toggle-home-state").addEventListener("click", () => {
+    loginState.checked = !loginState.checked;
+    syncState();
+  });
+
+  document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-login").classList.toggle("active", btn.dataset.tab === "login");
+    document.getElementById("tab-register").classList.toggle("active", btn.dataset.tab === "register");
+  }));
+
+  document.querySelectorAll("[data-quiz-tab]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-quiz-tab]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("quiz-tab-review").classList.toggle("active", btn.dataset.quizTab === "review");
+    document.getElementById("quiz-tab-focus").classList.toggle("active", btn.dataset.quizTab === "focus");
+  }));
+
+  document.querySelectorAll("[data-settings-tab]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-settings-tab]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    ["api", "user", "rag", "data", "model"].forEach(key => {
+      document.getElementById(`settings-${key}`).classList.toggle("active", btn.dataset.settingsTab === key);
+    });
+  }));
+
+  const chatTitle = document.getElementById("chat-title");
+  const chatDesc = document.getElementById("chat-desc");
+  const chatRole = document.getElementById("chat-role");
+  const chatAnswer = document.getElementById("chat-answer");
+  const chatCitations = document.getElementById("chat-citations");
+  const chatSummary = document.getElementById("chat-summary");
+
+  document.querySelectorAll("[data-chat-mode]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-chat-mode]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const socratic = btn.dataset.chatMode === "socratic";
+    chatTitle.textContent = socratic ? "苏格拉底对话" : "普通问答";
+    chatDesc.textContent = socratic ? "不直接给结论，而是通过引导式追问帮助用户自己推导。" : "直接回答问题，并在下方展示引用来源。";
+    chatRole.textContent = socratic ? "导师" : "助手";
+    chatAnswer.textContent = socratic ? "如果把“检测阳性”看作新证据，那它修正的是哪一个概率量？先别急着背公式，先说说原始判断和更新判断分别是什么。" : "可以把它理解成“看到新证据后，重新修正原先判断”的公式。";
+    chatCitations.classList.toggle("hidden", socratic);
+    chatSummary.classList.toggle("hidden", !socratic);
+    document.getElementById("qa-preferences").classList.toggle("hidden", socratic);
+  }));
+
+  document.getElementById("chat-send").addEventListener("click", () => {
+    const input = document.getElementById("chat-input");
+    if (!input.value.trim() || chatContent.classList.contains("hidden")) return;
+    const list = document.querySelector(".msg-list");
+    const user = document.createElement("article");
+    user.className = "msg user";
+    user.innerHTML = `<div class="msg-meta">用户</div>${input.value.trim()}`;
+    const ai = document.createElement("article");
+    ai.className = "msg";
+    ai.innerHTML = `<div class="msg-meta">助手</div>这里会继续追加一轮示例回答，用于展示聊天区布局。`;
+    list.append(user, ai);
+    input.value = "";
+  });
+
+  document.getElementById("simulate-doc-process").addEventListener("click", () => {
+    const steps = [["正在保存文件...", "12%"], ["正在创建记录...", "28%"], ["正在解析文档内容...", "44%"], ["正在智能分块...", "60%"], ["正在向量化...", "82%"], ["处理完成", "100%"]];
+    document.getElementById("doc-process").classList.remove("hidden");
+    steps.forEach(([label, width], idx) => {
+      setTimeout(() => {
+        document.getElementById("doc-step").textContent = label;
+        document.getElementById("doc-bar").style.width = width;
+        document.getElementById("doc-log").textContent = `当前步骤：${label}`;
+      }, idx * 450);
+    });
+  });
+
+  document.getElementById("toggle-quiz-view").addEventListener("click", () => {
+    quizState.checked = !quizState.checked;
+    syncState();
+  });
+  document.getElementById("start-quiz").addEventListener("click", () => { quizState.checked = true; syncState(); });
+  document.getElementById("start-focus-quiz").addEventListener("click", () => { quizState.checked = true; syncState(); });
+  document.getElementById("submit-quiz").addEventListener("click", () => {
+    document.getElementById("quiz-result").classList.remove("hidden");
+  });
+
+  document.getElementById("toggle-graph-view").addEventListener("click", () => {
+    graphState.checked = !graphState.checked;
+    syncState();
+  });
+
+  const graphDetail = document.getElementById("graph-detail");
+  const graphEntityMap = {
+    bayes: ["贝叶斯公式", "类型：公式", "用于根据新证据修正原先判断，是连接先验概率、似然和后验概率的核心公式。"],
+    posterior: ["后验概率", "类型：概念", "表示观察到新证据之后，对某个事件或假设的更新概率判断。"],
+    prior: ["先验概率", "类型：概念", "表示在没有观察到新证据之前，对事件发生可能性的初始判断。"],
+    evidence: ["似然", "类型：概念", "表示在某个假设成立时，观察到当前证据的可能性大小。"]
+  };
+  document.querySelectorAll("[data-entity], [data-graph-entity]").forEach(node => node.addEventListener("click", () => {
+    const key = node.dataset.entity || node.dataset.graphEntity;
+    document.querySelectorAll("[data-entity]").forEach(n => n.classList.toggle("active", n.dataset.entity === key));
+    const data = graphEntityMap[key];
+    graphDetail.innerHTML = `<h3>${data[0]}</h3><p class="muted">${data[1]}</p><div class="note">${data[2]}</div>`;
+  }));
+
+  syncState();
+</script>
+</html>

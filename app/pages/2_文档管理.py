@@ -20,11 +20,12 @@ from backend.document.chunker import SmartChunker
 from backend.document.embedder import DocumentEmbedder
 from backend.retrieval.vector_store import VectorStore
 from app.auth_cookie import ensure_auth_state_defaults, restore_user_from_cookie
+from app.ui_theme import apply_minimal_theme, render_page_header
 
 
 st.set_page_config(
     page_title="文档管理 - 学习伴侣",
-    page_icon="📁",
+    page_icon=":material/school:",
     layout="wide"
 )
 
@@ -71,9 +72,9 @@ def init_session():
 def sidebar():
     """侧边栏"""
     with st.sidebar:
-        st.markdown("### 📁 文档管理")
+        st.markdown("### 文档管理")
         
-        if st.button("← 返回主页", use_container_width=True):
+        if st.button("返回主页", use_container_width=True):
             st.switch_page("主页.py")
         
         st.markdown("---")
@@ -83,7 +84,7 @@ def sidebar():
         completed = len([d for d in docs if d.process_status == "completed"])
         processing = len([d for d in docs if d.process_status == "processing"])
         
-        st.markdown("#### 📊 文档统计")
+        st.markdown("#### 文档统计")
         col1, col2 = st.columns(2)
         with col1:
             st.metric("已处理", completed)
@@ -93,7 +94,7 @@ def sidebar():
         st.markdown("---")
         
         # 支持的格式
-        st.markdown("#### 📎 支持格式")
+        st.markdown("#### 支持格式")
         st.markdown("- PDF 文档")
         st.markdown("- Word 文档 (.docx)")
         st.markdown("- Markdown 文件 (.md)")
@@ -177,13 +178,6 @@ def process_document(uploaded_file, user_id: str, progress_bar, status_text):
 
 def display_document_card(doc):
     """显示文档卡片"""
-    status_colors = {
-        "pending": "🟡",
-        "processing": "🔵",
-        "completed": "🟢",
-        "failed": "🔴"
-    }
-    
     status_texts = {
         "pending": "等待处理",
         "processing": "处理中",
@@ -192,28 +186,24 @@ def display_document_card(doc):
     }
     
     with st.container():
-        col1, col2, col3 = st.columns([3, 1, 1])
-        
+        col1, col2, col3 = st.columns([3, 1.1, 0.8])
+
         with col1:
             st.markdown(f"""
-            **📄 {doc.filename}**  
-            {status_colors.get(doc.process_status, '⚪')} {status_texts.get(doc.process_status, '未知')}
-            | 大小: {doc.file_size / 1024:.1f} KB
-            | 片段: {doc.chunk_count}
+            **{doc.filename}**  
+            {status_texts.get(doc.process_status, '未知')}  
+            大小：{doc.file_size / 1024:.1f} KB · 片段：{doc.chunk_count}
             """)
-        
+
         with col2:
-            st.text(doc.upload_time.strftime("%Y-%m-%d") if doc.upload_time else "")
-        
+            st.caption(doc.upload_time.strftime("%Y-%m-%d") if doc.upload_time else "")
+
         with col3:
-            if st.button("🗑️ 删除", key=f"del_{doc.id}"):
-                # 删除向量存储中的数据
+            if st.button("删除", key=f"del_{doc.id}", use_container_width=True):
                 st.session_state.vector_store.delete_document_chunks(
                     doc.id, st.session_state.user["id"]
                 )
-                # 删除数据库记录
                 st.session_state.db_manager.delete_document(doc.id)
-                # 删除文件
                 if os.path.exists(doc.file_path):
                     os.remove(doc.file_path)
                 st.rerun()
@@ -221,16 +211,19 @@ def display_document_card(doc):
 
 def main():
     """主函数"""
+    apply_minimal_theme()
     if not init_session():
         return
     
     sidebar()
     
-    st.title("📁 文档管理")
-    st.markdown("上传您的学习资料，系统将自动解析并构建知识库")
+    render_page_header(
+        "文档管理",
+        "保留上传、处理进度、文档列表三块核心区域。",
+    )
     
     # 文件上传区
-    st.markdown("### 📤 上传文档")
+    st.markdown("### 上传文档")
     
     uploaded_files = st.file_uploader(
         "拖拽或选择文件上传",
@@ -263,7 +256,7 @@ def main():
     st.markdown("---")
     
     # 文档列表
-    st.markdown("### 📚 我的文档")
+    st.markdown("### 我的文档")
     
     docs = st.session_state.db_manager.get_user_documents(st.session_state.user["id"])
     

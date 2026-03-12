@@ -17,6 +17,7 @@ from backend.database.crud import DatabaseManager
 from backend.retrieval.vector_store import VectorStore
 from backend.learning.kg_builder import KnowledgeGraphBuilder, KnowledgeGraph, EntityType
 from app.auth_cookie import ensure_auth_state_defaults, restore_user_from_cookie
+from app.ui_theme import apply_minimal_theme, render_page_header
 
 # 导入可视化组件
 try:
@@ -27,56 +28,60 @@ except ImportError:
 
 st.set_page_config(
     page_title="知识图谱 - 学习伴侣",
-    page_icon="🕸️",
+    page_icon=":material/school:",
     layout="wide"
 )
 
 
-# 自定义CSS
-st.markdown("""
-<style>
-.entity-card {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 12px;
-    padding: 16px;
-    margin: 8px 0;
-    color: white;
-}
-.entity-card h4 {
-    margin: 0 0 8px 0;
-    color: white;
-}
-.entity-card p {
-    margin: 0;
-    opacity: 0.9;
-    font-size: 0.9em;
-}
-.stat-box {
-    background: #f8f9fa;
-    border-radius: 8px;
-    padding: 12px;
-    text-align: center;
-    border: 1px solid #e9ecef;
-}
-.stat-number {
-    font-size: 24px;
-    font-weight: bold;
-    color: #2c3e50;
-}
-.stat-label {
-    font-size: 12px;
-    color: #6c757d;
-}
-.type-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 500;
-    margin: 2px;
-}
-</style>
-""", unsafe_allow_html=True)
+st.markdown(
+    """
+    <style>
+    .entity-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(17, 24, 39, 0.05);
+        padding: 16px;
+        margin: 8px 0;
+    }
+    .entity-card h4 {
+        margin: 0 0 8px 0;
+        color: #202124;
+    }
+    .entity-card p {
+        margin: 0;
+        color: #6b7280;
+        font-size: 0.92em;
+        line-height: 1.6;
+    }
+    .stat-box {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 12px;
+        text-align: center;
+        border: 1px solid #e5e7eb;
+    }
+    .stat-number {
+        font-size: 24px;
+        font-weight: 600;
+        color: #202124;
+    }
+    .stat-label {
+        font-size: 12px;
+        color: #6b7280;
+    }
+    .type-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 500;
+        margin: 2px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 def init_session():
@@ -118,16 +123,16 @@ def init_session():
 def sidebar():
     """侧边栏"""
     with st.sidebar:
-        st.markdown("### 🕸️ 知识图谱")
+        st.markdown("### 知识图谱")
         
         # 返回主页
-        if st.button("← 返回主页", use_container_width=True):
+        if st.button("返回主页", use_container_width=True):
             st.switch_page("主页.py")
         
         st.markdown("---")
         
         # 文档选择
-        st.markdown("#### 📚 选择文档")
+        st.markdown("#### 文档选择")
         docs = st.session_state.db_manager.get_user_documents(
             st.session_state.user["id"],
             status="completed"
@@ -176,7 +181,7 @@ def sidebar():
                 )
             
             # 构建图谱按钮
-            if st.button("🔨 构建知识图谱", use_container_width=True, type="primary"):
+            if st.button("构建知识图谱", use_container_width=True):
                 with st.spinner("正在抽取知识实体和关系..."):
                     try:
                         if st.session_state.selected_doc_for_kg:
@@ -195,7 +200,7 @@ def sidebar():
                             )
                         
                         st.session_state.current_graph = graph
-                        st.success(f"✅ 构建完成！发现 {len(graph.entities)} 个实体，{len(graph.relations)} 条关系")
+                        st.success(f"构建完成：发现 {len(graph.entities)} 个实体，{len(graph.relations)} 条关系")
                         build_warning = getattr(graph, "build_warning", None)
                         if build_warning:
                             st.warning(build_warning)
@@ -209,7 +214,7 @@ def sidebar():
         # 图谱统计
         if st.session_state.current_graph:
             graph = st.session_state.current_graph
-            st.markdown("#### 📊 图谱统计")
+            st.markdown("#### 图谱统计")
             
             col1, col2 = st.columns(2)
             with col1:
@@ -230,7 +235,7 @@ def sidebar():
         st.markdown("---")
         
         # 搜索实体
-        st.markdown("#### 🔍 搜索实体")
+        st.markdown("#### 搜索实体")
         search_query = st.text_input("输入关键词", placeholder="例如：神经网络")
         
         if search_query and st.session_state.current_graph:
@@ -241,14 +246,14 @@ def sidebar():
             )
             
             if results:
-                st.markdown("**搜索结果：**")
+                st.markdown("**搜索结果**")
                 for entity in results:
-                    if st.button(f"📌 {entity.name}", key=f"search_{entity.id}"):
+                    if st.button(entity.name, key=f"search_{entity.id}"):
                         st.session_state.selected_entity = entity.id
 
         st.markdown("---")
         # 图谱显示设置（减少混杂 + 提升公式可读性）
-        with st.expander("🎛️ 图谱显示设置", expanded=False):
+        with st.expander("图谱显示设置", expanded=False):
             st.selectbox(
                 "布局模式",
                 options=["力导向（更分散）", "层级（更清晰）"],
@@ -386,15 +391,15 @@ def get_shape(entity_type: EntityType) -> str:
 def render_graph(graph: KnowledgeGraph):
     """渲染知识图谱"""
     if not AGRAPH_AVAILABLE:
-        st.warning("⚠️ 图谱可视化组件未安装，请运行: `pip install streamlit-agraph`")
+        st.warning("图谱可视化组件未安装，请运行: `pip install streamlit-agraph`")
         
         # 降级显示：文本列表
-        st.markdown("### 📋 实体列表")
+        st.markdown("### 实体列表")
         for entity in graph.entities.values():
             st.markdown(f"**{entity.name}** ({get_type_label(entity.type)})")
             st.caption(entity.description)
         
-        st.markdown("### 🔗 关系列表")
+        st.markdown("### 关系列表")
         for relation in graph.relations:
             source = graph.entities.get(relation.source_id)
             target = graph.entities.get(relation.target_id)
@@ -533,7 +538,7 @@ def render_entity_detail(graph: KnowledgeGraph, entity_id: str):
     
     st.markdown(f"""
     <div class="entity-card">
-        <h4>🏷️ {entity.name}</h4>
+        <h4>{entity.name}</h4>
         <p>{entity.description}</p>
     </div>
     """, unsafe_allow_html=True)
@@ -541,7 +546,7 @@ def render_entity_detail(graph: KnowledgeGraph, entity_id: str):
     # 公式/LaTeX：给出更适合人类阅读的展示
     if entity.type == EntityType.FORMULA:
         st.markdown("---")
-        st.markdown("#### 🧮 公式展示")
+        st.markdown("#### 公式展示")
 
         readable = humanize_math(entity.name)
         if readable:
@@ -572,11 +577,11 @@ def render_entity_detail(graph: KnowledgeGraph, entity_id: str):
         for doc_id in entity.document_ids[:3]:
             doc = st.session_state.db_manager.get_document_by_id(doc_id)
             if doc:
-                st.caption(f"📄 {doc.filename}")
+                st.caption(doc.filename)
     
     # 显示关联实体
     st.markdown("---")
-    st.markdown("#### 🔗 关联实体")
+    st.markdown("#### 关联实体")
     
     related = []
     for relation in graph.relations:
@@ -617,13 +622,16 @@ def render_entity_detail(graph: KnowledgeGraph, entity_id: str):
 
 def main():
     """主函数"""
+    apply_minimal_theme()
     if not init_session():
         return
     
     sidebar()
     
-    st.title("🕸️ 知识图谱")
-    st.markdown("可视化探索文档中的知识结构，发现概念之间的关联")
+    render_page_header(
+        "知识图谱",
+        "保留左侧控制区、构图前说明态、构图后图谱态与实体详情态。",
+    )
     
     # 检查是否有文档
     docs = st.session_state.db_manager.get_user_documents(
@@ -632,38 +640,38 @@ def main():
     )
     
     if not docs:
-        st.warning("⚠️ 您还没有上传任何文档，请先上传学习资料。")
+        st.warning("你还没有上传任何文档，请先上传学习资料。")
         if st.button("前往上传文档"):
             st.switch_page("pages/2_文档管理.py")
         return
     
     # 检查是否已构建图谱
     if st.session_state.current_graph is None:
-        st.info("👈 请在左侧选择文档并点击「构建知识图谱」开始")
+        st.info("请在左侧选择文档并点击“构建知识图谱”开始。")
         
         # 显示功能说明
         st.markdown("---")
-        st.markdown("### ✨ 功能特性")
+        st.markdown("### 功能特性")
         
         col1, col2, col3 = st.columns(3)
         
         with col1:
             st.markdown("""
-            **🔍 实体抽取**
+            **实体抽取**
             
             自动识别文档中的核心概念、公式、定理、方法等知识实体
             """)
         
         with col2:
             st.markdown("""
-            **🔗 关系发现**
+            **关系发现**
             
             分析实体间的语义关系：前置知识、包含、派生、应用等
             """)
         
         with col3:
             st.markdown("""
-            **🎨 交互可视化**
+            **交互可视化**
             
             点击节点查看详情，拖拽探索，搜索定位感兴趣的知识点
             """)
@@ -671,7 +679,7 @@ def main():
         st.markdown("---")
         
         # 图例
-        st.markdown("### 🎨 实体类型图例")
+        st.markdown("### 实体类型图例")
         type_cols = st.columns(7)
         type_info = [
             (EntityType.CONCEPT, "概念"),
@@ -704,19 +712,19 @@ def main():
         col_graph, col_detail = st.columns([2, 1])
         
         with col_graph:
-            st.markdown("### 📊 知识网络")
+            st.markdown("### 知识网络")
             render_graph(graph)
         
         with col_detail:
-            st.markdown("### 📌 实体详情")
+            st.markdown("### 实体详情")
             render_entity_detail(graph, st.session_state.selected_entity)
             
-            if st.button("✕ 关闭详情", use_container_width=True):
+            if st.button("关闭详情", use_container_width=True):
                 st.session_state.selected_entity = None
                 st.rerun()
     else:
-        st.markdown("### 📊 知识网络")
-        st.caption("💡 点击节点查看详情，拖拽可调整布局")
+        st.markdown("### 知识网络")
+        st.caption("点击节点查看详情，拖拽可调整布局。")
         render_graph(graph)
     
     # 底部统计

@@ -17,10 +17,11 @@ from backend.retrieval.vector_store import VectorStore
 from backend.rag.chain import RAGChain
 from backend.learning.socratic_engine import SocraticEngine
 from app.auth_cookie import ensure_auth_state_defaults, restore_user_from_cookie
+from app.ui_theme import apply_minimal_theme, render_page_header
 
 st.set_page_config(
     page_title="智能问答 - 学习伴侣",
-    page_icon="💬",
+    page_icon=":material/school:",
     layout="wide"
 )
 
@@ -104,16 +105,16 @@ def load_conversation(conversation_id: str):
 def sidebar():
     """侧边栏"""
     with st.sidebar:
-        st.markdown("### 💬 智能问答")
+        st.markdown("### 智能问答")
         
         # 返回主页
-        if st.button("← 返回主页", use_container_width=True):
+        if st.button("返回主页", use_container_width=True):
             st.switch_page("主页.py")
         
         st.markdown("---")
         
         # 对话模式选择
-        st.markdown("#### 🎯 对话模式")
+        st.markdown("#### 对话模式")
         mode = st.radio(
             "选择模式",
             ["普通问答", "苏格拉底对话"],
@@ -123,9 +124,10 @@ def sidebar():
         
         # 显示模式说明
         if mode == "苏格拉底对话":
-            st.info("💡 **苏格拉底对话模式**\n\n"
-                   "系统将通过引导性问题帮助你自主发现答案，"
-                   "而不是直接给出结论。这种方式能加深理解和记忆。")
+            st.info(
+                "苏格拉底模式会通过引导式追问帮助你自己推导结论，"
+                "而不是直接给出答案。"
+            )
             st.caption("说明：苏格拉底模式使用混合检索，但不会调用重排序 API。")
         
         if mode != st.session_state.chat_mode:
@@ -137,7 +139,7 @@ def sidebar():
         # 普通问答：回答偏好（默认更适合初中生的教学讲解）
         if st.session_state.chat_mode == "普通问答":
             st.markdown("---")
-            st.markdown("#### ✨ 回答偏好")
+            st.markdown("#### 回答偏好")
             style_options = ["教学讲解", "简洁直接", "更严谨（偏考试）"]
             cur_style = st.session_state.get("qa_answer_style", style_options[0])
             st.session_state.qa_answer_style = st.radio(
@@ -164,7 +166,7 @@ def sidebar():
         st.markdown("---")
         
         # 文档筛选
-        st.markdown("#### 📚 文档范围")
+        st.markdown("#### 文档范围")
         docs = st.session_state.db_manager.get_user_documents(
             st.session_state.user["id"],
             status="completed"
@@ -186,7 +188,7 @@ def sidebar():
         st.markdown("---")
         
         # 新建对话
-        if st.button("🔄 新建对话", use_container_width=True):
+        if st.button("新建对话", use_container_width=True):
             st.session_state.chat_messages = []
             st.session_state.current_conversation_id = None
             st.rerun()
@@ -195,7 +197,7 @@ def sidebar():
         
         # 苏格拉底对话总结按钮
         if st.session_state.chat_mode == "苏格拉底对话" and len(st.session_state.chat_messages) >= 4:
-            if st.button("📝 生成学习总结", use_container_width=True):
+            if st.button("生成学习总结", use_container_width=True):
                 with st.spinner("生成总结中..."):
                     summary = st.session_state.socratic_engine.get_summary(
                         st.session_state.chat_messages,
@@ -204,13 +206,13 @@ def sidebar():
                     st.session_state.socratic_summary = summary
             
             if "socratic_summary" in st.session_state:
-                st.markdown("#### 📊 学习总结")
+                st.markdown("#### 学习总结")
                 st.markdown(st.session_state.socratic_summary)
             
             st.markdown("---")
         
         # 历史对话列表
-        st.markdown("#### 📜 历史对话")
+        st.markdown("#### 历史对话")
         conversations = st.session_state.db_manager.get_user_conversations(
             st.session_state.user["id"],
             active_only=True
@@ -224,14 +226,14 @@ def sidebar():
                     conv_title = conv_title[:20] + "..."
                 
                 # 显示对话模式标签
-                mode_emoji = "🎓" if conv.mode == "socratic" else "💬"
+                mode_prefix = "苏格拉底" if conv.mode == "socratic" else "普通问答"
                 
                 # 高亮当前选中的对话
                 is_current = st.session_state.current_conversation_id == conv.id
                 btn_type = "primary" if is_current else "secondary"
                 
                 if st.button(
-                    f"{mode_emoji} {conv_title}",
+                    f"{mode_prefix} · {conv_title}",
                     key=f"conv_{conv.id}",
                     use_container_width=True,
                     type=btn_type
@@ -248,13 +250,12 @@ def display_message(role: str, content: str, citations: list = None, msg_key: st
         with st.chat_message("user"):
             st.markdown(content)
     else:
-        avatar = "🎓" if is_socratic else "assistant"
-        with st.chat_message("assistant", avatar=avatar if is_socratic else None):
+        with st.chat_message("assistant"):
             st.markdown(content)
             
             # 显示引用 - 使用折叠框（苏格拉底模式通常不显示引用）
             if citations and not is_socratic:
-                with st.expander(f"📎 参考来源 ({len(citations)}条)", expanded=False):
+                with st.expander(f"参考来源 ({len(citations)}条)", expanded=False):
                     for i, citation in enumerate(citations):
                         idx = citation.get("index", i + 1)
                         filename = citation.get("filename", "未知文件")
@@ -297,7 +298,7 @@ def handle_normal_qa(prompt: str):
                 
                 full_response = result.answer
                 citations = result.citations
-                rerank_status = "✅ 已触发" if result.was_reranked else "⏭️ 未触发"
+                rerank_status = "已触发" if result.was_reranked else "未触发"
                 
                 display_response = full_response
                 if not st.session_state.get("qa_show_inline_citations", False):
@@ -310,7 +311,7 @@ def handle_normal_qa(prompt: str):
                 
                 # 显示引用
                 if citations:
-                    with st.expander(f"📎 参考来源 ({len(citations)}条)", expanded=False):
+                    with st.expander(f"参考来源 ({len(citations)}条)", expanded=False):
                         for i, citation in enumerate(citations):
                             idx = citation.get("index", i + 1)
                             filename = citation.get("filename", "未知文件")
@@ -343,7 +344,7 @@ def handle_normal_qa(prompt: str):
 
 def handle_socratic_dialogue(prompt: str):
     """处理苏格拉底对话"""
-    with st.chat_message("assistant", avatar="🎓"):
+    with st.chat_message("assistant"):
         with st.spinner("思考引导性问题..."):
             try:
                 response_placeholder = st.empty()
@@ -364,16 +365,16 @@ def handle_socratic_dialogue(prompt: str):
                 progress_percentage = int(response.progress * 100)
                 progress_placeholder.progress(
                     response.progress, 
-                    text=f"💡 理解进度: {progress_percentage}%"
+                    text=f"理解进度: {progress_percentage}%"
                 )
                 
                 # 显示阶段信息
                 phase_names = {
-                    "exploration": "🔍 探索阶段",
-                    "clarification": "💬 澄清阶段",
-                    "deepening": "🎯 深入阶段",
-                    "synthesis": "📚 综合阶段",
-                    "completion": "✅ 完成阶段"
+                    "exploration": "探索阶段",
+                    "clarification": "澄清阶段",
+                    "deepening": "深入阶段",
+                    "synthesis": "综合阶段",
+                    "completion": "完成阶段"
                 }
                 phase_name = phase_names.get(response.phase.value, "探索阶段")
                 st.caption(f"当前阶段: {phase_name}")
@@ -401,6 +402,7 @@ def handle_socratic_dialogue(prompt: str):
 
 def main():
     """主函数"""
+    apply_minimal_theme()
     if not init_session():
         return
     
@@ -408,11 +410,15 @@ def main():
     
     # 标题根据模式变化
     if st.session_state.chat_mode == "苏格拉底对话":
-        st.title("🎓 苏格拉底对话")
-        st.markdown("通过引导性问题帮助你深入思考，自主发现答案")
+        render_page_header(
+            "苏格拉底对话",
+            "通过引导性问题帮助你深入思考，自主发现答案。",
+        )
     else:
-        st.title("💬 智能问答")
-        st.markdown("基于您的文档进行精准问答，所有回答都有据可依")
+        render_page_header(
+            "智能问答",
+            "基于已上传文档进行问答，回答可追溯到参考来源。",
+        )
     
     # 检查是否有文档
     docs = st.session_state.db_manager.get_user_documents(
@@ -421,7 +427,7 @@ def main():
     )
     
     if not docs:
-        st.warning("⚠️ 您还没有上传任何文档，请先在「文档管理」页面上传学习资料。")
+        st.warning("您还没有上传任何文档，请先在「文档管理」页面上传学习资料。")
         if st.button("前往上传文档"):
             st.switch_page("pages/2_文档管理.py")
         return

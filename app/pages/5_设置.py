@@ -15,10 +15,11 @@ from backend.config import settings
 from backend.database.crud import DatabaseManager
 from backend.auth.auth_service import AuthService
 from app.auth_cookie import ensure_auth_state_defaults, restore_user_from_cookie
+from app.ui_theme import apply_minimal_theme, render_page_header
 
 st.set_page_config(
     page_title="设置 - 学习伴侣",
-    page_icon="⚙️",
+    page_icon=":material/school:",
     layout="wide"
 )
 
@@ -50,15 +51,15 @@ def init_session():
 def sidebar():
     """侧边栏"""
     with st.sidebar:
-        st.markdown("### ⚙️ 设置")
+        st.markdown("### 设置")
         
-        if st.button("← 返回主页", use_container_width=True):
+        if st.button("返回主页", use_container_width=True):
             st.switch_page("主页.py")
 
 
 def api_settings_section():
     """API设置部分"""
-    st.markdown("### 🔑 API 配置")
+    st.markdown("### API 配置")
     st.markdown("配置系统所需的API密钥。密钥存储在本地 `.env` 文件中。")
     
     col1, col2 = st.columns(2)
@@ -72,7 +73,7 @@ def api_settings_section():
             key="gemini_key",
             help="用于LLM对话和文本嵌入"
         )
-        gemini_status = "✅ 已配置" if settings.GOOGLE_API_KEY else "❌ 未配置"
+        gemini_status = "已配置" if settings.GOOGLE_API_KEY else "未配置"
         st.markdown(f"状态: {gemini_status}")
     
     with col2:
@@ -84,7 +85,7 @@ def api_settings_section():
             key="llama_key",
             help="用于高级PDF解析（可选）"
         )
-        llama_status = "✅ 已配置" if settings.LLAMA_CLOUD_API_KEY else "⚠️ 未配置（使用基础解析）"
+        llama_status = "已配置" if settings.LLAMA_CLOUD_API_KEY else "未配置（使用基础解析）"
         st.markdown(f"状态: {llama_status}")
     
     col3, col4 = st.columns(2)
@@ -98,7 +99,7 @@ def api_settings_section():
             key="sf_key",
             help="用于文档重排序（可选）"
         )
-        sf_status = "✅ 已配置" if settings.SILICONFLOW_API_KEY else "⚠️ 未配置（跳过重排序）"
+        sf_status = "已配置" if settings.SILICONFLOW_API_KEY else "未配置（跳过重排序）"
         st.markdown(f"状态: {sf_status}")
     
     with col4:
@@ -117,7 +118,7 @@ def api_settings_section():
             help="用于通过 Antigravity 反代调用 Gemini/Claude 等模型（OpenAI 兼容）。",
         )
         ag_ok = bool(getattr(settings, "ANTIGRAVITY_API_KEY", "")) and bool((getattr(settings, "ANTIGRAVITY_API_BASE", "") or "").strip())
-        ag_status = "✅ 已配置" if ag_ok else "⚠️ 未配置"
+        ag_status = "已配置" if ag_ok else "未配置"
         st.markdown(f"状态: {ag_status}")
 
     st.markdown("#### 配置说明")
@@ -140,12 +141,12 @@ RERANK_RETURN_DOCUMENTS=true
 """
     )
     
-    st.info("💡 修改API密钥后需要重启应用才能生效")
+    st.info("修改 API 密钥后需要重启应用才能生效。")
 
 
 def user_settings_section():
     """用户设置部分"""
-    st.markdown("### 👤 用户信息")
+    st.markdown("### 用户信息")
     
     user_info = st.session_state.auth_service.get_user_info(st.session_state.user["id"])
     
@@ -163,7 +164,7 @@ def user_settings_section():
     st.markdown("---")
     
     # 修改密码
-    st.markdown("#### 🔐 修改密码")
+    st.markdown("#### 修改密码")
     
     with st.form("change_password"):
         old_password = st.text_input("当前密码", type="password")
@@ -191,7 +192,7 @@ def user_settings_section():
 
 def rag_settings_section():
     """RAG设置部分"""
-    st.markdown("### 🔧 RAG 参数")
+    st.markdown("### RAG 参数")
     st.markdown("调整文档处理和检索的参数（高级设置）")
     
     col1, col2, col3 = st.columns(3)
@@ -245,12 +246,12 @@ def rag_settings_section():
             help="文本嵌入模型名称"
         )
     
-    st.info("💡 参数修改需要更新 `.env` 文件并重启应用")
+    st.info("参数修改需要更新 `.env` 文件并重启应用。")
 
 
 def model_preferences_section():
     """模型选择（按用户 + 按模块）"""
-    st.markdown("### 🧠 模型选择（按模块）")
+    st.markdown("### 模型选择（按模块）")
     st.markdown("为当前账号配置不同模块使用的 **厂商/模型**。API Key 仍由服务器本地 `.env` 统一管理。")
 
     user_id = st.session_state.user["id"]
@@ -269,7 +270,7 @@ def model_preferences_section():
         ("kg", "知识图谱构建", 0.3),
     ]
 
-    st.info("💡 保存后一般 **立即生效**（无需重启）。但如果你修改了 `.env` 里的 API Key，仍需重启应用。")
+    st.info("保存后一般立即生效（无需重启）。但如果你修改了 `.env` 里的 API Key，仍需重启应用。")
 
     for module_key, module_name, default_temp in module_defs:
         st.markdown(f"#### {module_name}")
@@ -376,7 +377,7 @@ def model_preferences_section():
 
 def data_management_section():
     """数据管理部分"""
-    st.markdown("### 🗄️ 数据管理")
+    st.markdown("### 数据管理")
     
     col1, col2 = st.columns(2)
     
@@ -394,7 +395,7 @@ def data_management_section():
         st.markdown("#### 危险操作")
         st.warning("以下操作不可恢复，请谨慎操作")
         
-        if st.button("🗑️ 清空所有文档", type="secondary"):
+        if st.button("清空所有文档", type="secondary"):
             st.session_state.confirm_delete = True
         
         if st.session_state.get("confirm_delete"):
@@ -416,12 +417,16 @@ def data_management_section():
 
 def main():
     """主函数"""
+    apply_minimal_theme()
     if not init_session():
         return
     
     sidebar()
     
-    st.title("⚙️ 设置")
+    render_page_header(
+        "设置",
+        "继续保留分 tab 配置中心，不拆散功能，减少视觉干扰。",
+    )
     
     tab1, tab2, tab3, tab4, tab5 = st.tabs(["API配置", "用户设置", "RAG参数", "数据管理", "模型选择"])
     
